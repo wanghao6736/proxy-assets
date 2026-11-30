@@ -1,13 +1,15 @@
 {
   "synced_by": {
     "tool": "proxykit",
-    "commit_at_sync": "628b2c9 (dirty)",
+    "commit_at_sync": "ce8b82c (dirty)",
     "note": "commit_at_sync is HEAD when sync ran, not necessarily the commit that built these files"
   },
-  "generated_at": "2026-09-01T21:27:30+08:00",
+  "generated_at": "2026-11-30T19:41:41+08:00",
   "counts": {
-    "rules": 12,
-    "overrides": 1
+    "rules": 14,
+    "overrides": 1,
+    "surge_rules": 14,
+    "surge_bindings": 1
   },
   "files": {
     "mihomo/rules/AIExtra.list": {
@@ -30,6 +32,14 @@
       "sha256_16": "c68bf03245fa83c6",
       "lines": 1593
     },
+    "mihomo/rules/AppleMusic.list": {
+      "sha256_16": "608a18c0254a2d8a",
+      "lines": 8
+    },
+    "mihomo/rules/AppleTV.list": {
+      "sha256_16": "acc9d90c9bfd4e92",
+      "lines": 7
+    },
     "mihomo/rules/BanAD.list": {
       "sha256_16": "2ecd4247c610b534",
       "lines": 588
@@ -47,20 +57,80 @@
       "lines": 18
     },
     "mihomo/rules/GlobalMedia.list": {
-      "sha256_16": "cf02ae0c2b516526",
-      "lines": 2263
+      "sha256_16": "99a248ef47228aff",
+      "lines": 2267
     },
     "mihomo/rules/LAN.list": {
-      "sha256_16": "10290fb05a6a2af5",
-      "lines": 140
+      "sha256_16": "45387ab5e0947ef3",
+      "lines": 148
     },
     "mihomo/rules/Proxy.list": {
       "sha256_16": "fcc5ba190a7b7a9d",
       "lines": 6945
     },
     "mihomo/overrides/flclash-mini-academic.ready.js": {
-      "sha256_16": "a9e5ac2078df41f7",
-      "lines": 167
+      "sha256_16": "21fbce2ae81ab0e3",
+      "lines": 171
+    },
+    "surge/rules/AIExtra.list": {
+      "sha256_16": "eb84bdc94f5acadd",
+      "lines": 19
+    },
+    "surge/rules/AIGC.list": {
+      "sha256_16": "72ce4cfa1f47fad8",
+      "lines": 52
+    },
+    "surge/rules/Academic.list": {
+      "sha256_16": "18afa457e86c0242",
+      "lines": 129
+    },
+    "surge/rules/AcademicProxy.list": {
+      "sha256_16": "c7defb672daf0ece",
+      "lines": 11
+    },
+    "surge/rules/Apple.list": {
+      "sha256_16": "c68bf03245fa83c6",
+      "lines": 1593
+    },
+    "surge/rules/AppleMusic.list": {
+      "sha256_16": "608a18c0254a2d8a",
+      "lines": 8
+    },
+    "surge/rules/AppleTV.list": {
+      "sha256_16": "acc9d90c9bfd4e92",
+      "lines": 7
+    },
+    "surge/rules/BanAD.list": {
+      "sha256_16": "2ecd4247c610b534",
+      "lines": 588
+    },
+    "surge/rules/China.list": {
+      "sha256_16": "7ea885ecc4c1cc44",
+      "lines": 111332
+    },
+    "surge/rules/ChinaCIDR.list": {
+      "sha256_16": "8b7d16bc7c4b3d20",
+      "lines": 9665
+    },
+    "surge/rules/Dev.list": {
+      "sha256_16": "fe677b39a73252c1",
+      "lines": 18
+    },
+    "surge/rules/GlobalMedia.list": {
+      "sha256_16": "99a248ef47228aff",
+      "lines": 2267
+    },
+    "surge/rules/LAN.list": {
+      "sha256_16": "45387ab5e0947ef3",
+      "lines": 148
+    },
+    "surge/rules/Proxy.list": {
+      "sha256_16": "fcc5ba190a7b7a9d",
+      "lines": 6945
+    },
+    "surge/rulesets-surge.conf": {
+      "sha256_16": "7e59dd21968bb2b7",
+      "lines": 17
     }
   }
 }

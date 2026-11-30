@@ -138,3 +138,11 @@ IP-CIDR6,::/127
 IP-CIDR6,fc00::/7
 IP-CIDR6,fe80::/10
 IP-CIDR6,ff00::/8
+DOMAIN-SUFFIX,localhost
+IP-CIDR6,::1/128
+DOMAIN,routerlogin.com
+DOMAIN,tendawifi.com
+DOMAIN,tplinkwifi.net
+DOMAIN,tplogin.cn
+DOMAIN,www.routerlogin.com
+DOMAIN-SUFFIX,c.f.ip6.arpa
