@@ -146,3 +146,5 @@ DOMAIN,tplinkwifi.net
 DOMAIN,tplogin.cn
 DOMAIN,www.routerlogin.com
 DOMAIN-SUFFIX,c.f.ip6.arpa
+DOMAIN-SUFFIX,lan
+DOMAIN-SUFFIX,local
