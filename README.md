@@ -6,7 +6,7 @@
 
 ## 目录与维护
 
-`proxykit` 生成并同步 Mihomo 和 Surge 规则，产物见 [MANIFEST.json](MANIFEST.json)。修改这些规则时应更新上游源文件，不要直接改生成结果。`shared/` 只维护可独立订阅的补充规则和接入说明，不复制已有 AI 规则。策略名称、节点订阅和证书由客户端本地管理。
+`proxykit` 生成并同步 Mihomo 和 Surge 规则，产物见 [MANIFEST.json](MANIFEST.json)。[QX 原生列表](quantumult-x/rules/)和 [Loon 列表](loon/rules/)由经审核的 AI、GitHub、PayPal 三组规则派生，不手工修改。`shared/rules/` 维护 GitHub 与 PayPal 的源列表。修改源后需重新生成并发布，客户端刷新只获取已发布版本。策略名称、节点订阅和证书由客户端本地管理。
 
 ```
 shared/         跨客户端分流示例与补充规则

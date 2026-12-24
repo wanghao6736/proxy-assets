@@ -4,7 +4,7 @@
 
 | 规则 | 用途 | 维护位置 |
 | --- | --- | --- |
-| AI | ChatGPT、Claude、Gemini、Copilot 等服务 | 复用 `proxykit` 生成的 [Surge](../surge/rules/AI.list) / [Mihomo](../mihomo/rules/AI.list) 产物，不另建一份 AI 列表 |
+| AI | ChatGPT、Claude、Gemini、Copilot 等服务 | 从同一份已审核的 [AI 规则](../surge/rules/AI.list) 生成移动端版本，不独立维护多份源 |
 | [GitHub](rules/GitHub.list) | 仓库、下载、静态内容、Pages 等；不按 `github` 关键词泛匹配 | 本目录，手动维护 |
 | [PayPal](rules/PayPal.list) | 常用站点、静态资源和支付短链接 | 本目录，手动维护 |
 
@@ -12,13 +12,13 @@
 
 ## Quantumult X
 
-需要支持 `DOMAIN` / `DOMAIN-SUFFIX` 转换的资源解析器，例如 [KOP-XIAO](https://github.com/KOP-XIAO/QuantumultX)。`opt-parser=true` 启用转换，`force-policy=proxy` 绑定内置代理；可分别换成本机已有策略组。这里不是 QX 三列原生列表。
+使用 `quantumult-x/rules/` 里的原生三列列表，不需要资源解析器。`force-policy=proxy` 绑定内置代理；可分别换成本机已有策略组。保留原订阅时，建议把补充表放在同类专项资源后、通用代理前。涉及同一匹配的规则应使用相同目标，检查请求记录后再决定是否收窄。
 
 ```ini
 [filter_remote]
-https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/surge/rules/AI.list, tag=PA-AI, force-policy=proxy, update-interval=86400, opt-parser=true, enabled=true
-https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/shared/rules/GitHub.list, tag=PA-GitHub, force-policy=proxy, update-interval=86400, opt-parser=true, enabled=true
-https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/shared/rules/PayPal.list, tag=PA-PayPal, force-policy=proxy, update-interval=86400, opt-parser=true, enabled=true
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/quantumult-x/rules/AI.list, tag=PA-AI, force-policy=proxy, update-interval=86400, opt-parser=false, enabled=true
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/quantumult-x/rules/GitHub.list, tag=PA-GitHub, force-policy=proxy, update-interval=86400, opt-parser=false, enabled=true
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/quantumult-x/rules/PayPal.list, tag=PA-PayPal, force-policy=proxy, update-interval=86400, opt-parser=false, enabled=true
 ```
 
 ## Mihomo / Clash Meta
@@ -56,13 +56,13 @@ rules:
 
 ## Loon
 
-将 `policy=PROXY` 换成本机实际策略。
+将 `policy=PROXY` 换成本机实际策略。下方引用为 Loon 生成的无策略列版本。
 
 ```ini
 [Remote Rule]
-https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/surge/rules/AI.list, policy=PROXY, tag=PA-AI, enabled=true
-https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/shared/rules/GitHub.list, policy=PROXY, tag=PA-GitHub, enabled=true
-https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/shared/rules/PayPal.list, policy=PROXY, tag=PA-PayPal, enabled=true
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/loon/rules/AI.list, policy=PROXY, tag=PA-AI, enabled=true
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/loon/rules/GitHub.list, policy=PROXY, tag=PA-GitHub, enabled=true
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/loon/rules/PayPal.list, policy=PROXY, tag=PA-PayPal, enabled=true
 ```
 
 ## Surge
