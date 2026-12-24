@@ -1,12 +1,15 @@
 # proxy-assets
 
-代理配置的产物仓库：规则集、覆写脚本、各内核的配置与模块。
+面向 Mihomo（Clash Meta）、Surge、Quantumult X 和 Loon 的公开资源仓库，提供分流规则、配置模板、覆写脚本和插件。
 
-## 说明
+**[四端分流接入示例](shared/README.md)** · [AI](surge/rules/AI.list) · [GitHub](shared/rules/GitHub.list) · [PayPal](shared/rules/PayPal.list)
 
-按内核分目录。`mihomo/` 与 `surge/` 的规则由 `proxykit` 同步。配置模板、工具和其他客户端资源单独维护。
+## 目录与维护
+
+`proxykit` 生成并同步 Mihomo 和 Surge 规则，产物见 [MANIFEST.json](MANIFEST.json)。[QX 原生列表](quantumult-x/rules/)和 [Loon 列表](loon/rules/)由经审核的 AI、GitHub、PayPal 三组规则派生，不手工修改。`shared/rules/` 维护 GitHub 与 PayPal 的源列表。修改源后需重新生成并发布，客户端刷新只获取已发布版本。策略名称、节点订阅和证书由客户端本地管理。
 
 ```
+shared/         跨客户端分流示例与补充规则
 mihomo/         规则集与覆写脚本
 surge/          公开分流规则、配置模板与刷新工具
 quantumult-x/   配置、重写、脚本、分流

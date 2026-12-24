@@ -1,0 +1,11 @@
+host-suffix, github.com, proxy
+host-suffix, githubassets.com, proxy
+host-suffix, githubusercontent.com, proxy
+host-suffix, github.io, proxy
+host-suffix, github.dev, proxy
+host-suffix, githubapp.com, proxy
+host-suffix, github.blog, proxy
+host-suffix, github.community, proxy
+host-suffix, githubstatus.com, proxy
+host, github.global.ssl.fastly.net, proxy
+host, github-cloud.s3.amazonaws.com, proxy

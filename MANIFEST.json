@@ -1,15 +1,17 @@
 {
   "synced_by": {
     "tool": "proxykit",
-    "commit_at_sync": "ce8b82c (dirty)",
-    "note": "commit_at_sync is HEAD when sync ran, not necessarily the commit that built these files"
+    "commit_at_sync": "a5640b2",
+    "note": "Sync HEAD, not necessarily build HEAD; includes retained files."
   },
-  "generated_at": "2026-12-01T12:12:04+08:00",
+  "generated_at": "2026-12-24T11:21:11+08:00",
   "counts": {
     "rules": 15,
     "overrides": 1,
     "surge_rules": 15,
-    "surge_bindings": 1
+    "surge_bindings": 1,
+    "qx_rules": 3,
+    "loon_rules": 3
   },
   "files": {
     "mihomo/rules/AI.list": {
@@ -139,6 +141,30 @@
     "surge/rulesets-surge.conf": {
       "sha256_16": "6e9fe9435d78b21c",
       "lines": 15
+    },
+    "quantumult-x/rules/AI.list": {
+      "sha256_16": "d3040bca12d1cdd0",
+      "lines": 77
+    },
+    "quantumult-x/rules/GitHub.list": {
+      "sha256_16": "8dae2367c0ae7225",
+      "lines": 11
+    },
+    "quantumult-x/rules/PayPal.list": {
+      "sha256_16": "a05ce3fe4b3c7cf6",
+      "lines": 3
+    },
+    "loon/rules/AI.list": {
+      "sha256_16": "fbba8ca8e841906c",
+      "lines": 77
+    },
+    "loon/rules/GitHub.list": {
+      "sha256_16": "d35ed0d8f658abeb",
+      "lines": 11
+    },
+    "loon/rules/PayPal.list": {
+      "sha256_16": "e9fbe113a57b7931",
+      "lines": 3
     }
   }
 }
