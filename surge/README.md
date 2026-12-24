@@ -32,10 +32,12 @@ bash scripts/sync-assets.sh
 在 Sub-Store 维护现有 `surge-ai` 和 `surge-general` 两个组合。纯净组合仅包含专用节点，地区、测速组和流媒体引用普通池。以下配置是本机分组示例。 [Sub-Store 组合订阅](https://sub-store-org.github.io/doc/subscription/collection) · [Surge 节点引用](https://manual.nssurge.com/policy-groups/policy-including.html)
 
 ```ini
-纯净节点 = select, policy-path=https://sub.store/download/collection/surge-ai?target=Surge&noFlow=true
+纯净节点 = select, REJECT, policy-path=https://sub.store/download/collection/surge-ai?target=Surge&noFlow=true
 普通节点池 = select, hidden=true, policy-path=https://sub.store/download/collection/surge-general?target=Surge&noFlow=true
-普通自动 = url-test, hidden=true, include-other-group=普通节点池
+普通自动 = smart, hidden=true, include-other-group=普通节点池
 普通节点 = select, 普通自动, 香港, 台湾, 日本, 美国, include-other-group=普通节点池
 ```
+
+平时将 `普通节点` 选到 `普通自动`，Smart 会在普通池内择优。地区组有多条线路时，可用 `url-test` 在同一地区内自动选线。为 `纯净节点` 手选已验过的出口，`REJECT` 为该组提供空池保护。Smart 组没有任何成员时，Surge 可能回落到直连。 [Smart 策略组](https://manual.nssurge.com/policy-groups/smart.html) · [策略组行为](https://manual.nssurge.com/policy-groups/overview.html)
 
 Surge 会缓存并定期更新资源。要立即刷新，从项目目录运行 `sh surge/refresh-substore.sh "/活动配置的绝对路径.conf"`。 [Surge CLI](https://manual.nssurge.com/tools/cli.html)
