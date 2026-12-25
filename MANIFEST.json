@@ -10,7 +10,7 @@
     "overrides": 1,
     "surge_rules": 15,
     "surge_bindings": 1,
-    "qx_rules": 10,
+    "qx_rules": 11,
     "loon_rules": 6
   },
   "files": {
@@ -155,8 +155,12 @@
       "lines": 85
     },
     "quantumult-x/rules/Domestic.list": {
-      "sha256_16": "736efb0143b55a1b",
-      "lines": 13
+      "sha256_16": "40f8824821872d97",
+      "lines": 15
+    },
+    "quantumult-x/rules/General.list": {
+      "sha256_16": "a05fe4171220e643",
+      "lines": 2
     },
     "quantumult-x/rules/GitHub.list": {
       "sha256_16": "8dae2367c0ae7225",
