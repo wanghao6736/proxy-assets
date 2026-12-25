@@ -11,3 +11,5 @@ host-suffix, bilivideo.com, direct
 host-suffix, hdslb.com, direct
 host-suffix, biliimg.com, direct
 host, sdkapp.uve.weibo.com, direct
+host, ad.12306.cn, direct
+ip-cidr, 182.254.116.0/24, direct
