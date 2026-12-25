@@ -1,16 +1,16 @@
 {
   "synced_by": {
     "tool": "proxykit",
-    "commit_at_sync": "3f89153",
+    "commit_at_sync": "c92fec4",
     "note": "Sync HEAD, not necessarily build HEAD; includes retained files."
   },
-  "generated_at": "2026-12-25T13:58:45+08:00",
+  "generated_at": "2026-12-25T14:11:09+08:00",
   "counts": {
     "rules": 15,
     "overrides": 1,
     "surge_rules": 15,
     "surge_bindings": 1,
-    "qx_rules": 9,
+    "qx_rules": 10,
     "loon_rules": 5
   },
   "files": {
@@ -161,6 +161,10 @@
     "quantumult-x/rules/GitHub.list": {
       "sha256_16": "8dae2367c0ae7225",
       "lines": 11
+    },
+    "quantumult-x/rules/LAN.list": {
+      "sha256_16": "e2f83012ffd06038",
+      "lines": 14
     },
     "quantumult-x/rules/Media.list": {
       "sha256_16": "dae8262b8879e4e9",
