@@ -1,0 +1,11 @@
+host, api.biliapi.com, direct
+host, api.biliapi.net, direct
+host, api.bilibili.com, direct
+host, app.biliapi.com, direct
+host, app.biliapi.net, direct
+host, app.bilibili.com, direct
+host, grpc.biliapi.net, direct
+host, m.bilibili.com, direct
+host, upos-hz-mirrorakam.akamaized.net, direct
+host, www.bilibili.com, direct
+host-keyword, cn-hk-eq-bcache-, direct
