@@ -4,6 +4,8 @@
 
 | 规则 | 用途 | 维护位置 |
 | --- | --- | --- |
+| [LAN](rules/LAN.list) | 两个桌面客户端已有的局域网与共享地址规则子集 | [QuanX](../quantumult-x/rules/LAN.list) 追加窄组播范围，[Loon](../loon/rules/LAN.list) 保留 no-resolve |
+| [General](../quantumult-x/rules/General.list) | 通用代理例外，先于通用代理和 IP 兜底 | [Quantumult X 补充](../quantumult-x/supplements/General.list) |
 | [AcademicProxy](../surge/rules/AcademicProxy.list) | Scholar 等检索入口，排在学术直连和通用代理前 | 桌面已审核规则派生 |
 | [Academic](../surge/rules/Academic.list) | 学术出版商、机构登录与文献平台，默认直连 | 桌面已审核规则派生 |
 | AI | ChatGPT、Claude、Gemini、Copilot 等服务 | 从同一份已审核的 [AI 规则](../surge/rules/AI.list) 生成移动端版本，不独立维护多份源 |
@@ -17,6 +19,10 @@
 **顺序与范围**：希望 Copilot 走独立出口时，将 AI 放在 GitHub 前，例如 `copilot-proxy.githubusercontent.com` 同时符合两组。专项规则应先于通用代理与最终兜底。已有 AI 规则时不要重复添加。`Proxy.list` 中仍有 `github`、`paypal` 关键词，新增专项规则不会取消旧的宽匹配；要缩小覆盖面，还需调整原规则来源。以客户端实际命中记录为准。
 
 ## Quantumult X
+
+局域网规则只订阅一份。共享表每条都要存在于已审核的 Mihomo 和 Surge LAN 中。手机保留四个名称后缀以及私网、回环、链路本地和共享地址范围，另加 [224.0.0.0/24](../quantumult-x/supplements/LAN.list)，不继承桌面的整个组播和保留地址范围。家庭网络专用后缀 `home.arpa` 的用途见 [RFC 8375](https://www.rfc-editor.org/rfc/rfc8375.html)。使用本地 DNS 解析内网名称。
+
+LAN 和 Domestic 绑定直连，General 绑定通用代理。Domestic 内的公网网段仅供该客户端直连，不属于 LAN。Quantumult X 的 IP 规则无法直接继承桌面的 `no-resolve`，构建预览默认停用含 IP 的资源。启用前核对本机 DNS 行为。迁移本地例外时先验证新缓存和插入顺序，检查日志的实际来源及出口，再去掉已替代的条目。保留本机的域名、地区和最终兜底。
 
 使用 `quantumult-x/rules/` 里的原生三列列表，不需要资源解析器。`force-policy=proxy` 绑定内置代理；可分别换成本机已有策略组。保留原订阅时，建议把补充表放在同类专项资源后、通用代理前。涉及同一匹配的规则应使用相同目标，检查请求记录后再决定是否收窄。
 
