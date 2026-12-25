@@ -4,13 +4,13 @@
     "commit_at_sync": "f75455e",
     "note": "Sync HEAD, not necessarily build HEAD; includes retained files."
   },
-  "generated_at": "2026-12-25T13:29:28+08:00",
+  "generated_at": "2026-12-25T13:29:32+08:00",
   "counts": {
     "rules": 15,
     "overrides": 1,
     "surge_rules": 15,
     "surge_bindings": 1,
-    "qx_rules": 5,
+    "qx_rules": 8,
     "loon_rules": 5
   },
   "files": {
@@ -154,13 +154,25 @@
       "sha256_16": "1f24824d59e864a6",
       "lines": 85
     },
+    "quantumult-x/rules/Domestic.list": {
+      "sha256_16": "347a283d3bfae4b0",
+      "lines": 12
+    },
     "quantumult-x/rules/GitHub.list": {
       "sha256_16": "8dae2367c0ae7225",
       "lines": 11
     },
+    "quantumult-x/rules/Media.list": {
+      "sha256_16": "dae8262b8879e4e9",
+      "lines": 10
+    },
     "quantumult-x/rules/PayPal.list": {
       "sha256_16": "a05ce3fe4b3c7cf6",
       "lines": 3
+    },
+    "quantumult-x/rules/Payments.list": {
+      "sha256_16": "f7c0be42220e5e99",
+      "lines": 22
     },
     "loon/rules/AI.list": {
       "sha256_16": "31fc82f7f2791ca6",
