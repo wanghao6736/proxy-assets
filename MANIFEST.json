@@ -11,7 +11,7 @@
     "surge_rules": 15,
     "surge_bindings": 1,
     "qx_rules": 10,
-    "loon_rules": 5
+    "loon_rules": 6
   },
   "files": {
     "mihomo/rules/AI.list": {
@@ -197,6 +197,10 @@
     "loon/rules/GitHub.list": {
       "sha256_16": "d35ed0d8f658abeb",
       "lines": 11
+    },
+    "loon/rules/LAN.list": {
+      "sha256_16": "4875bd3fe9a6e551",
+      "lines": 13
     },
     "loon/rules/PayPal.list": {
       "sha256_16": "e9fbe113a57b7931",
