@@ -4,9 +4,14 @@
 
 | 规则 | 用途 | 维护位置 |
 | --- | --- | --- |
+| [AcademicProxy](../surge/rules/AcademicProxy.list) | Scholar 等检索入口，排在学术直连和通用代理前 | 桌面已审核规则派生 |
+| [Academic](../surge/rules/Academic.list) | 学术出版商、机构登录与文献平台，默认直连 | 桌面已审核规则派生 |
 | AI | ChatGPT、Claude、Gemini、Copilot 等服务 | 从同一份已审核的 [AI 规则](../surge/rules/AI.list) 生成移动端版本，不独立维护多份源 |
 | [GitHub](rules/GitHub.list) | 仓库、下载、静态内容、Pages 等；不按 `github` 关键词泛匹配 | 本目录，手动维护 |
 | [PayPal](rules/PayPal.list) | 常用站点、静态资源和支付短链接 | 本目录，手动维护 |
+| [Payments](rules/Payments.list) | Stripe 等境外支付，与 PayPal 表互补 | 仅生成 Quantumult X 版本 |
+| [Domestic](rules/Domestic.list) | 部分国内支付、AI 和视频域名，配合微信专表 | 仅生成 Quantumult X 版本 |
+| [Media](rules/Media.list) | Apple TV、Netflix、Vimeo 等专用域名，配合国际媒体表 | 仅生成 Quantumult X 版本 |
 
 **顺序与范围**：希望 Copilot 走独立出口时，将 AI 放在 GitHub 前，例如 `copilot-proxy.githubusercontent.com` 同时符合两组。专项规则应先于通用代理与最终兜底。已有 AI 规则时不要重复添加。`Proxy.list` 中仍有 `github`、`paypal` 关键词，新增专项规则不会取消旧的宽匹配；要缩小覆盖面，还需调整原规则来源。以客户端实际命中记录为准。
 
@@ -20,6 +25,12 @@ https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/quantumult-x/rul
 https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/quantumult-x/rules/GitHub.list, tag=PA-GitHub, force-policy=proxy, update-interval=86400, opt-parser=false, enabled=true
 https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/quantumult-x/rules/PayPal.list, tag=PA-PayPal, force-policy=proxy, update-interval=86400, opt-parser=false, enabled=true
 ```
+
+新接入学术分流时，启用 [AcademicProxy](../quantumult-x/rules/AcademicProxy.list) 和 [Academic](../quantumult-x/rules/Academic.list) 的原生表，移除旧的同用途 Surge 转换引用。其他客户端可使用对应目录里的同名文件。Scholar 检索与出版商全文分开选出口，直连本身不提供机构授权。
+
+Quantumult X 另可使用 [Payments](../quantumult-x/rules/Payments.list)、[Domestic](../quantumult-x/rules/Domestic.list)、[Media](../quantumult-x/rules/Media.list) 三份补充。境外支付和 Apple TV 例外排在通用 Apple 规则前。媒体补充与国际媒体使用相同出口。使用原生三列列表时关闭资源解析器，实际出口通过 `force-policy` 指定。
+
+**域名依据**  [V2Fly Google DeepMind](https://github.com/v2fly/domain-list-community/blob/master/data/google-deepmind)、[Scholar](https://github.com/v2fly/domain-list-community/blob/master/data/google-scholar)、[Elsevier](https://github.com/v2fly/domain-list-community/blob/master/data/elsevier) 等数据经筛选转换，见 [MIT 许可](LICENSE.v2fly)。[Gemini iOS WebChannel](https://github.com/MetaCubeX/meta-rules-dat/issues/170) 与普通接口使用并列域名。[OpenAI 网络说明](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps) 中的第三方通用服务需另行判断，避免将全部 Google API、登录入口或 CDN 指向 AI 出口。
 
 ## Mihomo / Clash Meta
 

@@ -1,22 +1,22 @@
 {
   "synced_by": {
     "tool": "proxykit",
-    "commit_at_sync": "a5640b2",
+    "commit_at_sync": "f75455e",
     "note": "Sync HEAD, not necessarily build HEAD; includes retained files."
   },
-  "generated_at": "2026-12-24T11:21:11+08:00",
+  "generated_at": "2026-12-25T13:29:32+08:00",
   "counts": {
     "rules": 15,
     "overrides": 1,
     "surge_rules": 15,
     "surge_bindings": 1,
-    "qx_rules": 3,
-    "loon_rules": 3
+    "qx_rules": 8,
+    "loon_rules": 5
   },
   "files": {
     "mihomo/rules/AI.list": {
-      "sha256_16": "fbba8ca8e841906c",
-      "lines": 77
+      "sha256_16": "31fc82f7f2791ca6",
+      "lines": 152
     },
     "mihomo/rules/AIExtra.list": {
       "sha256_16": "eb84bdc94f5acadd",
@@ -27,12 +27,12 @@
       "lines": 52
     },
     "mihomo/rules/Academic.list": {
-      "sha256_16": "18afa457e86c0242",
-      "lines": 129
+      "sha256_16": "792339d7df894de3",
+      "lines": 144
     },
     "mihomo/rules/AcademicProxy.list": {
-      "sha256_16": "c7defb672daf0ece",
-      "lines": 11
+      "sha256_16": "b486aa39b05df76c",
+      "lines": 85
     },
     "mihomo/rules/Apple.list": {
       "sha256_16": "081e1e038601f64e",
@@ -79,8 +79,8 @@
       "lines": 167
     },
     "surge/rules/AI.list": {
-      "sha256_16": "fbba8ca8e841906c",
-      "lines": 77
+      "sha256_16": "31fc82f7f2791ca6",
+      "lines": 152
     },
     "surge/rules/AIExtra.list": {
       "sha256_16": "eb84bdc94f5acadd",
@@ -91,12 +91,12 @@
       "lines": 52
     },
     "surge/rules/Academic.list": {
-      "sha256_16": "18afa457e86c0242",
-      "lines": 129
+      "sha256_16": "792339d7df894de3",
+      "lines": 144
     },
     "surge/rules/AcademicProxy.list": {
-      "sha256_16": "c7defb672daf0ece",
-      "lines": 11
+      "sha256_16": "b486aa39b05df76c",
+      "lines": 85
     },
     "surge/rules/Apple.list": {
       "sha256_16": "081e1e038601f64e",
@@ -143,20 +143,48 @@
       "lines": 15
     },
     "quantumult-x/rules/AI.list": {
-      "sha256_16": "d3040bca12d1cdd0",
-      "lines": 77
+      "sha256_16": "872b0cc6d5daa400",
+      "lines": 152
+    },
+    "quantumult-x/rules/Academic.list": {
+      "sha256_16": "309d8ed69644380c",
+      "lines": 144
+    },
+    "quantumult-x/rules/AcademicProxy.list": {
+      "sha256_16": "1f24824d59e864a6",
+      "lines": 85
+    },
+    "quantumult-x/rules/Domestic.list": {
+      "sha256_16": "347a283d3bfae4b0",
+      "lines": 12
     },
     "quantumult-x/rules/GitHub.list": {
       "sha256_16": "8dae2367c0ae7225",
       "lines": 11
     },
+    "quantumult-x/rules/Media.list": {
+      "sha256_16": "dae8262b8879e4e9",
+      "lines": 10
+    },
     "quantumult-x/rules/PayPal.list": {
       "sha256_16": "a05ce3fe4b3c7cf6",
       "lines": 3
     },
+    "quantumult-x/rules/Payments.list": {
+      "sha256_16": "f7c0be42220e5e99",
+      "lines": 22
+    },
     "loon/rules/AI.list": {
-      "sha256_16": "fbba8ca8e841906c",
-      "lines": 77
+      "sha256_16": "31fc82f7f2791ca6",
+      "lines": 152
+    },
+    "loon/rules/Academic.list": {
+      "sha256_16": "792339d7df894de3",
+      "lines": 144
+    },
+    "loon/rules/AcademicProxy.list": {
+      "sha256_16": "b486aa39b05df76c",
+      "lines": 85
     },
     "loon/rules/GitHub.list": {
       "sha256_16": "d35ed0d8f658abeb",
