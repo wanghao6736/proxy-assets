@@ -5,7 +5,7 @@
 | 规则 | 用途 | 维护位置 |
 | --- | --- | --- |
 | [LAN](rules/LAN.list) | 两个桌面客户端已有的局域网与共享地址规则子集 | [QuanX](../quantumult-x/rules/LAN.list) 追加窄组播范围，[Loon](../loon/rules/LAN.list) 保留 no-resolve |
-| [General](../quantumult-x/rules/General.list) | 通用代理例外，先于通用代理和 IP 兜底 | [Quantumult X 补充](../quantumult-x/supplements/General.list) |
+| [General](../quantumult-x/rules/General.list) | 旧版兼容，两个指定后缀已并入 Streaming | [Quantumult X 补充](../quantumult-x/supplements/General.list) |
 | [AcademicProxy](../surge/rules/AcademicProxy.list) | Scholar 等检索入口，排在学术直连和通用代理前 | 桌面已审核规则派生 |
 | [Academic](../surge/rules/Academic.list) | 学术出版商、机构登录与文献平台，默认直连 | 桌面已审核规则派生 |
 | AI | ChatGPT、Claude、Gemini、Copilot 等服务 | 从同一份已审核的 [AI 规则](../surge/rules/AI.list) 生成移动端版本，不独立维护多份源 |
@@ -22,7 +22,7 @@
 
 局域网规则只订阅一份。共享表每条都要存在于已审核的 Mihomo 和 Surge LAN 中。手机保留四个名称后缀以及私网、回环、链路本地和共享地址范围，另加 [224.0.0.0/24](../quantumult-x/supplements/LAN.list)，不继承桌面的整个组播和保留地址范围。家庭网络专用后缀 `home.arpa` 的用途见 [RFC 8375](https://www.rfc-editor.org/rfc/rfc8375.html)。使用本地 DNS 解析内网名称。
 
-LAN 和 Domestic 绑定直连，General 绑定通用代理。Domestic 内的公网网段仅供该客户端直连，不属于 LAN。Quantumult X 的 IP 规则无法直接继承桌面的 `no-resolve`，构建预览默认停用含 IP 的资源。启用前核对本机 DNS 行为。迁移本地例外时先验证新缓存和插入顺序，检查日志的实际来源及出口，再去掉已替代的条目。保留本机的域名、地区和最终兜底。
+推荐使用 [14 份订阅示例与来源说明](../quantumult-x/rules/README.md)。LAN 和 ChinaServices 各自绑定直连，Streaming 绑定流媒体。ChinaServices 内的公网网段仅供该客户端直连，不属于 LAN。Quantumult X 的 IP 规则无法直接继承桌面的 `no-resolve`，构建预览默认停用含 IP 的资源。启用前核对本机 DNS 行为。迁移本地例外时先验证新缓存和插入顺序，检查日志的实际来源及出口，再去掉已替代的条目。保留本机的域名、地区和最终兜底。
 
 使用 `quantumult-x/rules/` 里的原生三列列表，不需要资源解析器。`force-policy=proxy` 绑定内置代理；可分别换成本机已有策略组。保留原订阅时，建议把补充表放在同类专项资源后、通用代理前。涉及同一匹配的规则应使用相同目标，检查请求记录后再决定是否收窄。
 
@@ -37,7 +37,7 @@ https://cdn.jsdelivr.net/gh/wanghao6736/proxy-assets@main/quantumult-x/rules/Res
 
 [Residential](../quantumult-x/rules/Residential.list) 按顺序合并 PayPal、Payments 和客户端补充，重复项保留首次出现的位置。需要固定出口时，把上例的 `force-policy` 指向相应策略。原 PayPal 和 [Payments](../quantumult-x/rules/Payments.list) 地址继续可用。确认合并表已加载后，停用该设备的两份单独引用。AI 仍可独立绑定。
 
-[Domestic](../quantumult-x/rules/Domestic.list) 含客户端精确直连例外，应先于广告资源并检查实际命中。[Media](../quantumult-x/rules/Media.list) 与国际媒体使用相同出口。境外支付和 Apple TV 例外排在通用 Apple 规则前。只订阅 `rules/` 下的成品，`supplements/` 仅用作构建输入。
+[ChinaServices](../quantumult-x/rules/ChinaServices.list) 含客户端精确直连例外，应先于广告资源并检查实际命中。[Streaming](../quantumult-x/rules/Streaming.list) 合并了旧 General、Media、Spotify 和国际媒体，不再叠加这些单项订阅。境外支付和 Apple TV 例外排在通用 Apple 规则前。只订阅 `rules/` 下的成品，`supplements/` 仅用作构建输入。
 
 **域名依据**  [V2Fly Google DeepMind](https://github.com/v2fly/domain-list-community/blob/master/data/google-deepmind)、[Scholar](https://github.com/v2fly/domain-list-community/blob/master/data/google-scholar)、[Elsevier](https://github.com/v2fly/domain-list-community/blob/master/data/elsevier) 等数据经筛选转换，见 [MIT 许可](LICENSE.v2fly)。[Gemini iOS WebChannel](https://github.com/MetaCubeX/meta-rules-dat/issues/170) 与普通接口使用并列域名。[OpenAI 网络说明](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps) 中的第三方通用服务需另行判断，避免将全部 Google API、登录入口或 CDN 指向 AI 出口。
 

@@ -6,7 +6,7 @@
 
 ## 目录与维护
 
-`proxykit` 生成并同步 Mihomo 和 Surge 规则，产物见 [MANIFEST.json](MANIFEST.json)。[QX 原生列表](quantumult-x/rules/)和 [Loon 列表](loon/rules/)由经审核的学术检索、学术直连、AI、GitHub 和 PayPal 规则派生。Quantumult X 另有支付、国内服务和媒体补充表。通用域名补充源在 `shared/rules/`，生成结果请勿手工修改。修改源后需重新生成并发布，客户端刷新只获取已发布版本。策略名称、节点订阅和证书由客户端本地管理。
+`proxykit` 生成并同步 Mihomo 和 Surge 规则，产物见 [MANIFEST.json](MANIFEST.json)。[QX 原生列表](quantumult-x/rules/)和 [Loon 列表](loon/rules/)由经审核的学术检索、学术直连、AI、GitHub 和 PayPal 规则派生。Quantumult X 另有支付、国内服务与流媒体等[原生分流成品和接入顺序](quantumult-x/rules/README.md)。通用域名补充源在 `shared/rules/`，生成结果请勿手工修改。修改源后需重新生成并发布，客户端刷新只获取已发布版本。策略名称、节点订阅和证书由客户端本地管理。
 
 ```
 shared/         跨客户端分流示例与补充规则
