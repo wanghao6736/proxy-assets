@@ -4,14 +4,14 @@
     "commit_at_sync": "f75455e",
     "note": "Sync HEAD, not necessarily build HEAD; includes retained files."
   },
-  "generated_at": "2026-12-25T13:29:17+08:00",
+  "generated_at": "2026-12-25T13:29:28+08:00",
   "counts": {
     "rules": 15,
     "overrides": 1,
     "surge_rules": 15,
     "surge_bindings": 1,
-    "qx_rules": 3,
-    "loon_rules": 3
+    "qx_rules": 5,
+    "loon_rules": 5
   },
   "files": {
     "mihomo/rules/AI.list": {
@@ -143,8 +143,16 @@
       "lines": 15
     },
     "quantumult-x/rules/AI.list": {
-      "sha256_16": "d3040bca12d1cdd0",
-      "lines": 77
+      "sha256_16": "872b0cc6d5daa400",
+      "lines": 152
+    },
+    "quantumult-x/rules/Academic.list": {
+      "sha256_16": "309d8ed69644380c",
+      "lines": 144
+    },
+    "quantumult-x/rules/AcademicProxy.list": {
+      "sha256_16": "1f24824d59e864a6",
+      "lines": 85
     },
     "quantumult-x/rules/GitHub.list": {
       "sha256_16": "8dae2367c0ae7225",
@@ -155,8 +163,16 @@
       "lines": 3
     },
     "loon/rules/AI.list": {
-      "sha256_16": "fbba8ca8e841906c",
-      "lines": 77
+      "sha256_16": "31fc82f7f2791ca6",
+      "lines": 152
+    },
+    "loon/rules/Academic.list": {
+      "sha256_16": "792339d7df894de3",
+      "lines": 144
+    },
+    "loon/rules/AcademicProxy.list": {
+      "sha256_16": "b486aa39b05df76c",
+      "lines": 85
     },
     "loon/rules/GitHub.list": {
       "sha256_16": "d35ed0d8f658abeb",
