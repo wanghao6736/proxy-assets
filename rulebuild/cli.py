@@ -1,0 +1,190 @@
+"""CLI entrypoints for ``rulebuild`` (`check` and `build`)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from .compiler import build_manifest_json, compile_all, write_outputs
+from .fetcher import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT
+from .guards import GuardError, evaluate_drift
+from .parsers import RuleParseError, load_manifest, parse_patch_file
+
+
+def _cmd_check(args: argparse.Namespace) -> int:
+    inputs_dir: Path = args.inputs_dir.resolve()
+    manifest_path = inputs_dir / "manifest.yaml"
+    manifest = load_manifest(manifest_path)
+
+    known_sets = {rs.name for rs in manifest.rulesets}
+    shared_dir = inputs_dir / "shared"
+    clients_dir = inputs_dir / "clients"
+
+    patch_count = 0
+    if shared_dir.is_dir():
+        for path in sorted(shared_dir.glob("*.list")):
+            if path.stem not in known_sets:
+                raise RuleParseError(
+                    f"{path}: orphan shared patch (not declared in manifest.yaml)"
+                )
+            patch_count += len(parse_patch_file(path))
+
+    if clients_dir.is_dir():
+        for client_subdir in sorted(clients_dir.iterdir()):
+            if not client_subdir.is_dir():
+                continue
+            if client_subdir.name not in manifest.clients:
+                raise RuleParseError(
+                    f"{client_subdir}: unknown client directory (not in manifest.clients)"
+                )
+            for path in sorted(client_subdir.glob("*.list")):
+                if path.stem not in known_sets:
+                    raise RuleParseError(
+                        f"{path}: orphan client patch (not declared in manifest.yaml)"
+                    )
+                patch_count += len(parse_patch_file(path))
+
+    print(
+        f"✅ Checked {manifest_path}: {len(manifest.rulesets)} rulesets, "
+        f"{len(manifest.clients)} clients, {patch_count} custom patch entries valid."
+    )
+    return 0
+
+
+def _cmd_build(args: argparse.Namespace) -> int:
+    inputs_dir: Path = args.inputs_dir.resolve()
+    out_dir: Path = args.out_dir.resolve()
+    repo_dir = Path(__file__).resolve().parents[1]
+
+    manifest, result = compile_all(
+        inputs_dir,
+        targets=args.target,
+        base_url_override=args.base_url,
+        strict_fetch=not args.allow_degraded,
+        timeout=args.timeout,
+        concurrency=args.concurrency,
+        cache_dir=args.cache_dir.resolve() if args.cache_dir else None,
+    )
+
+    if result.specificity_warnings:
+        for warning in result.specificity_warnings:
+            print(f"❌ {warning}", file=sys.stderr)
+        raise GuardError("Quantumult X specificity parity check failed")
+
+    merged_files: dict[str, str] = {}
+    for bundle in result.artifacts.values():
+        merged_files.update(bundle.files)
+    merged_files["MANIFEST.json"] = build_manifest_json(
+        manifest,
+        result,
+        repo_dir=repo_dir,
+    )
+
+    drift = evaluate_drift(
+        merged_files,
+        args.baseline_dir.resolve() if args.baseline_dir else None,
+        degraded_sources=result.degraded_sources,
+    )
+
+    write_outputs(out_dir, merged_files)
+
+    # Print concise summary per target
+    for t_name, bundle in result.artifacts.items():
+        summary = ", ".join(f"{s.name}={s.final_count}" for s in bundle.stats)
+        print(f"✅ [{t_name}] {len(bundle.stats)} sets -> {summary}")
+
+    if args.report_md:
+        args.report_md.parent.mkdir(parents=True, exist_ok=True)
+        args.report_md.write_text(drift.to_markdown(), encoding="utf-8")
+
+    if args.report_json:
+        args.report_json.parent.mkdir(parents=True, exist_ok=True)
+        report_payload = {
+            "clean": drift.clean,
+            "degraded_sources": drift.degraded_sources,
+            "skipped_upstream_lines": result.skipped_upstream_lines,
+            "targets": {
+                t_name: [
+                    {
+                        "name": s.name,
+                        "policy": s.policy_key,
+                        "upstream_raw": s.upstream_raw,
+                        "excluded_by_source": s.excluded_by_source,
+                        "folded_internal": s.folded_internal,
+                        "patched_added": s.patched_added,
+                        "patched_removed": s.patched_removed,
+                        "pruned_shadowed": s.pruned_shadowed,
+                        "omitted_unsupported": s.omitted_unsupported,
+                        "final_count": s.final_count,
+                        "no_resolve": s.no_resolve,
+                    }
+                    for s in bundle.stats
+                ]
+                for t_name, bundle in result.artifacts.items()
+            },
+            "drift": [
+                {
+                    "relpath": f.relpath,
+                    "old_lines": f.old_lines,
+                    "new_lines": f.new_lines,
+                    "added": f.added,
+                    "removed": f.removed,
+                    "flags": f.flags,
+                }
+                for f in drift.files
+            ],
+        }
+        args.report_json.write_text(
+            json.dumps(report_payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    if args.fail_on_drift and not drift.clean:
+        print("⚠️  Drift threshold exceeded; manual review required.", file=sys.stderr)
+        return 2
+
+    print(f"📦 Wrote {len(merged_files)} verified artifacts to {out_dir}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="rulebuild",
+        description="Universal declarative proxy ruleset compiler.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_check = sub.add_parser("check", help="Validate manifest and local custom patch syntax offline")
+    p_check.add_argument("--inputs-dir", type=Path, default=Path("inputs"))
+
+    p_build = sub.add_parser("build", help="Fetch upstreams, compile rulesets, and verify outputs")
+    p_build.add_argument("--inputs-dir", type=Path, default=Path("inputs"))
+    p_build.add_argument("--out-dir", type=Path, default=Path("dist"))
+    p_build.add_argument("--target", action="append", help="Build specific target(s) only")
+    p_build.add_argument("--base-url", help="Override hosting.base_url in generated bindings")
+    p_build.add_argument("--baseline-dir", type=Path, help="Baseline directory for drift comparison")
+    p_build.add_argument("--cache-dir", type=Path, help="Optional disk cache for upstream HTTP bodies")
+    p_build.add_argument("--report-md", type=Path, help="Write Markdown stability report to file")
+    p_build.add_argument("--report-json", type=Path, help="Write JSON build & drift report to file")
+    p_build.add_argument("--allow-degraded", action="store_true", help="Continue if an upstream fails")
+    p_build.add_argument("--fail-on-drift", action="store_true", help="Exit 2 when drift flags fire")
+    p_build.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
+    p_build.add_argument("--concurrency", type=int, default=DEFAULT_CONCURRENCY)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "check":
+            code = _cmd_check(args)
+        else:
+            code = _cmd_build(args)
+    except (RuleParseError, GuardError, ValueError, RuntimeError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    sys.exit(code)

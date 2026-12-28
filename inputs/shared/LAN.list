@@ -1,0 +1,33 @@
+# 跨客户端共享的局域网与私网补充规则
+# 语法说明：
+#   +RULE 或 RULE : 追加规则
+#   -RULE         : 精确移除上游某条规则
+#   !RULE         : 子树移除（移除该规则及所有被其包含的子域/子网段）
+
+# 关键保护：剔除 RFC 2544 基准测试网段（即 Mihomo/Surge/Loon 默认 Fake-IP 地址池 198.18.0.0/15），
+# 防止 TUN 模式下 Fake-IP 流量在第一顺位被误判为局域网直连。
+!IP-CIDR,198.18.0.0/15
+
+# 家庭网络与内网常见后缀
+DOMAIN-SUFFIX,local
+DOMAIN-SUFFIX,lan
+DOMAIN-SUFFIX,home.arpa
+DOMAIN-SUFFIX,localhost
+
+# Tailscale 控制面、MagicDNS 与中继域名（避免套娃走代理节点）
+DOMAIN-SUFFIX,ts.net
+DOMAIN-SUFFIX,tailscale.com
+DOMAIN-SUFFIX,tailscale.io
+
+# 常见路由器本地管理入口
+DOMAIN,asusrouter.com
+DOMAIN,www.asusrouter.com
+DOMAIN,router.asus.com
+DOMAIN,routerlogin.com
+DOMAIN,www.routerlogin.com
+DOMAIN,tplinkwifi.net
+DOMAIN,tplogin.cn
+DOMAIN,tendawifi.com
+DOMAIN,instant.arubanetworks.com
+DOMAIN,setmeup.arubanetworks.com
+DOMAIN,local.adguard.org

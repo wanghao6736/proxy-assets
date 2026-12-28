@@ -1,0 +1,55 @@
+# 通用代理补充：开发者包管理仓库、容器镜像与常用生产力工具
+
+# Python / Conda
+DOMAIN-SUFFIX,pypi.org
+DOMAIN-SUFFIX,pythonhosted.org
+DOMAIN-SUFFIX,anaconda.org
+DOMAIN-SUFFIX,anaconda.com
+DOMAIN-SUFFIX,condaforge.org
+
+# Node / Rust / Ruby / Go
+DOMAIN-SUFFIX,npmjs.com
+DOMAIN-SUFFIX,npmjs.org
+DOMAIN-SUFFIX,crates.io
+DOMAIN-SUFFIX,rubygems.org
+DOMAIN-SUFFIX,golang.org
+DOMAIN-SUFFIX,go.dev
+DOMAIN-SUFFIX,pkg.go.dev
+DOMAIN-SUFFIX,graphql.org
+
+# 容器镜像仓库
+DOMAIN-SUFFIX,docker.io
+DOMAIN-SUFFIX,docker.com
+DOMAIN-SUFFIX,ghcr.io
+DOMAIN-SUFFIX,quay.io
+DOMAIN-SUFFIX,gcr.io
+
+# GitHub 静态加速与关联域
+DOMAIN-SUFFIX,github.com
+DOMAIN-SUFFIX,githubassets.com
+DOMAIN-SUFFIX,githubusercontent.com
+DOMAIN-SUFFIX,github.io
+DOMAIN-SUFFIX,github.dev
+DOMAIN-SUFFIX,gh.io
+DOMAIN-SUFFIX,ghe.com
+DOMAIN-SUFFIX,githack.com
+DOMAIN,github.global.ssl.fastly.net
+DOMAIN,github-cloud.s3.amazonaws.com
+
+# 常用海外协作、边缘托管与检索补遗
+DOMAIN-SUFFIX,notion.com
+DOMAIN-SUFFIX,notion.so
+DOMAIN-SUFFIX,notion.site
+DOMAIN-SUFFIX,vercel.app
+DOMAIN-SUFFIX,pages.dev
+DOMAIN-SUFFIX,workers.dev
+DOMAIN-SUFFIX,stackoverflow.com
+DOMAIN-SUFFIX,kaggle.com
+DOMAIN-SUFFIX,medium.com
+DOMAIN-SUFFIX,one.one.one.one
+DOMAIN-SUFFIX,singlelogin.re
+DOMAIN-SUFFIX,ddgksf2013.top
+
+# Steam 游戏本体下载 CDN 交由 China 直连满速下载（商店与社区保留代理）
+!DOMAIN-SUFFIX,steamcontent.com
+!DOMAIN-SUFFIX,steamserver.net

@@ -1,0 +1,13 @@
+# Quantumult X 国内直连客户端补丁
+# 若客户端同时启用了外部超大广告表（如 Cats-Team/AdRules 23万条），在 filter_match_optimization=true 下
+# 使用最高优先级的精确 host 保护微信朋友圈/小程序与视频鉴权域名不被外部长后缀误杀（刻意不含 ad.12306.cn / btrace.qq.com）
++DOMAIN,wxa.wxs.qq.com
++DOMAIN,wximg.wxs.qq.com
++DOMAIN,wxsnsdy.wxs.qq.com
++DOMAIN,wxsnsdythumb.wxs.qq.com
++DOMAIN,gvideo.qpic.cn
++DOMAIN,fairplay.l.qq.com
++DOMAIN,livew.l.qq.com
++DOMAIN,vd.l.qq.com
++DOMAIN,vi.l.qq.com
++DOMAIN,sdkapp.uve.weibo.com

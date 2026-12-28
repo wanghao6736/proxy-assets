@@ -1,0 +1,130 @@
+name: Build and Publish Rulesets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "inputs/**"
+      - "rulebuild/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/build-rules.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "inputs/**"
+      - "rulebuild/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/build-rules.yml"
+  schedule:
+    # 北京时间每日 07:00（衔接 MetaCubeX/meta-rules-dat 每日 06:30 构建）
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      force_publish:
+        description: "上游大幅增减超过阈值时，确认无误后强制放行发布"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-rules-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install rulebuild
+        run: python -m pip install --upgrade pip && python -m pip install -e .
+
+      - name: Run unit tests and offline input validation
+        run: |
+          python -m unittest discover -s tests -v
+          rulebuild check --inputs-dir inputs
+
+      - name: Fetch existing rules branch baseline (if present)
+        run: |
+          if git ls-remote --exit-code --heads origin rules >/dev/null 2>&1; then
+            git fetch --depth=1 origin rules
+            git worktree add _baseline FETCH_HEAD
+          else
+            echo "No existing 'rules' branch yet; initial bootstrap build."
+          fi
+
+      - name: Compile four-client rulesets and evaluate stability
+        id: compile
+        env:
+          FORCE_PUBLISH: ${{ inputs.force_publish == true && '1' || '0' }}
+        run: |
+          ARGS=(
+            build
+            --inputs-dir inputs
+            --out-dir dist
+            --report-md _report/report.md
+            --report-json _report/report.json
+          )
+          if [ -d "_baseline" ]; then
+            ARGS+=(--baseline-dir _baseline)
+            if [ "$FORCE_PUBLISH" != "1" ]; then
+              ARGS+=(--fail-on-drift)
+            fi
+          fi
+
+          set +e
+          rulebuild "${ARGS[@]}"
+          STATUS=$?
+          set -e
+
+          if [ -f "_report/report.md" ]; then
+            cat _report/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$STATUS" -eq 2 ]; then
+            echo "::error::Upstream ruleset drift exceeded safety thresholds (>30% shrink, >40% growth, or >25% churn). Inspect the Job Summary table and re-run with force_publish=true if expected."
+            exit 2
+          elif [ "$STATUS" -ne 0 ]; then
+            exit "$STATUS"
+          fi
+
+      - name: Publish single-commit snapshot to orphan 'rules' branch
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          # If baseline exists and no .list or binding content changed, skip push
+          if [ -d "_baseline" ]; then
+            CHANGED=0
+            for f in $(cd dist && find . -type f ! -name 'MANIFEST.json' | sed 's|^\./||'); do
+              if [ ! -f "_baseline/$f" ] || ! cmp -s "dist/$f" "_baseline/$f"; then
+                CHANGED=1
+                break
+              fi
+            done
+            if [ "$CHANGED" -eq 0 ]; then
+              echo "All rulesets and bindings are byte-identical to origin/rules; skipping push."
+              exit 0
+            fi
+          fi
+
+          pushd dist >/dev/null
+          git init -b rules
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore(rules): automated build from ${SOURCE_SHA:0:7}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" rules:rules
+          popd >/dev/null

@@ -1,0 +1,15 @@
+# 广告拦截防误杀修正（编译期直接从 AdBlock 剥离，省去冗余的前置 Direct/Unbreak 规则集）
+
+# 保护微信小程序、朋友圈视频与公众号图片资源不被广告子域误杀
+!DOMAIN-SUFFIX,wxs.qq.com
+!DOMAIN-SUFFIX,qpic.cn
+!DOMAIN-SUFFIX,qlogo.cn
+!DOMAIN-SUFFIX,servicewechat.com
+
+# 保护腾讯视频播放鉴权与微博客户端必要接口
+-DOMAIN,fairplay.l.qq.com
+-DOMAIN,livew.l.qq.com
+-DOMAIN,vd.l.qq.com
+-DOMAIN,vi.l.qq.com
+-DOMAIN,sdkapp.uve.weibo.com
+-DOMAIN-SUFFIX,l.qq.com

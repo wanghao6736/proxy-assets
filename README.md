@@ -1,30 +1,71 @@
 # proxy-assets
 
-面向 Mihomo（Clash Meta）、Surge、Quantumult X 和 Loon 的公开资源仓库，提供分流规则、配置模板、覆写脚本和插件。
+面向 **Mihomo（Clash Meta）**、**Surge**、**Quantumult X** 和 **Loon** 的统一分流规则与配置资源仓库。
 
-**[四端分流接入示例](shared/README.md)** · [AI](surge/rules/AI.list) · [GitHub](shared/rules/GitHub.list) · [PayPal](shared/rules/PayPal.list)
+分流规则采用**“开源上游为主体 + 个人分层自定义补丁 → GitHub Actions 每日自动编译发布”**架构：四端共享同一套 11 个高内聚逻辑规则集，通过编译期包含折叠与跨集前置消隐保证各客户端分流结果完全一致。
 
-## 目录与维护
+---
 
-`proxykit` 生成并同步 Mihomo 和 Surge 规则，产物见 [MANIFEST.json](MANIFEST.json)。[QX 原生列表](quantumult-x/rules/)和 [Loon 列表](loon/rules/)由经审核的学术检索、学术直连、AI、GitHub 和 PayPal 规则派生。Quantumult X 另有支付、国内服务与流媒体等[原生分流成品和接入顺序](quantumult-x/rules/README.md)。通用域名补充源在 `shared/rules/`，生成结果请勿手工修改。修改源后需重新生成并发布，客户端刷新只获取已发布版本。策略名称、节点订阅和证书由客户端本地管理。
+## 1. 统一分流规则集（11 集按优先级排序）
 
+所有客户端共享以下匹配顺序；末尾国内 IP 兜底（`GEOIP,CN`）与最终兜底（`FINAL` / `MATCH`）直接交由各代理软件原生机制与本地策略组管理，不生成冗余文件：
+
+| 顺序 | 规则集 | 用途与边界 | Mihomo | Surge | Quantumult X | Loon |
+|---:|---|---|---|---|---|---|
+| 1 | `LAN` | 私网、环回、共享网段、Tailscale 直连（已剔除 `198.18.0.0/15` Fake-IP 段） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
+| 2 | `Academic` | 高校与学术期刊文献（在校直连认机构 IP，离校可切代理；已剥离被墙检索站） | `🎓 学术直连` | `学术` | `学术` | `学术` |
+| 3 | `AdBlock` | 广告与追踪拦截（编译期已自动剥离期刊、微信小程序与视频鉴权防误杀白名单） | `🛑 广告拦截` | `REJECT` | `reject` | `REJECT` |
+| 4 | `BiliBili` | 哔哩哔哩鉴权与港澳台番剧入口（大陆重度视频流已剥离归入 `China` 直连省流量） | `📺 哔哩哔哩` | `哔哩哔哩` | `哔哩哔哩` | `哔哩哔哩` |
+| 5 | `AI` | OpenAI / Claude / Gemini / Copilot / Cursor 等（避开香港节点） | `🤖 AI服务` | `AI` | `AI` | `AI` |
+| 6 | `Residential` | PayPal / Stripe / Apple Pay 等高风控支付与需住宅固定 IP 站点 | `🏠 家宽服务` | `家宽` | `家宽` | `家宽` |
+| 7 | `Streaming` | YouTube / Netflix / Disney+ / Spotify / Apple TV+ / 巴哈姆特 / TikTok | `🎬 国外媒体` | `流媒体` | `流媒体` | `流媒体` |
+| 8 | `Apple` | Apple 通用与 iCloud 服务（排在 6/7 后，已自动剪枝 Apple Pay 与 Apple TV） | `🍎 苹果服务` | `苹果` | `direct` | `苹果` |
+| 9 | `Telegram` | Telegram 域名与官方 MTProto 直连 IP 段（带 `no-resolve`） | `✈️ Telegram` | `Telegram` | `通用` | `Telegram` |
+| 10 | `Proxy` | 通用海外代理 + GitHub + 开发者包管理（PyPI/npm/Docker）+ Google Scholar / Sci-Hub | `节点选择` | `普通节点` | `通用` | `PROXY` |
+| 11 | `China` | 国内全量域名（含 `.cn`、微信/支付宝、国内大模型及 Steam/微软国内下载 CDN） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
+
+---
+
+## 2. 目录结构与维护方式
+
+```text
+inputs/
+  manifest.yaml          # 唯一总控清单：上游规则源列表、逻辑规则集定义、四端策略组映射
+  shared/*.list          # 跨四端共享的个人自定义补丁（改一处四端生效）
+  clients/<target>/*.list # 特定客户端独立微调补丁（如 quantumult-x/LAN.list）
+rulebuild/               # 通用规则编译器（强类型 RuleIR、多格式适配、包含消隐、四端渲染与安全门禁）
+tests/                   # 编译器与安全门禁单元测试
+.github/workflows/       # 每日定时拉取上游构建，单提交快照自动发布至孤儿分支 `rules`
+icons/                   # 跨客户端共用图标
+mihomo/ surge/ quantumult-x/ loon/  # 客户端配置模板、脚本、重写与插件
 ```
-shared/         跨客户端分流示例与补充规则
-mihomo/         规则集与覆写脚本
-surge/          公开分流规则、配置模板与刷新工具
-quantumult-x/   配置、重写、脚本、分流
-loon/           插件
-icons/          图标，跨内核共用
+
+### 日常修改指南（无需本地运行，Push 后 GitHub Actions 自动发布）
+- **增减上游规则仓库/链接**：直接编辑 `inputs/manifest.yaml` 对应规则集的 `sources` 或 `exclude_sources`。
+- **增减个人自定义规则**：编辑 `inputs/shared/<Name>.list`（四端通用）或 `inputs/clients/<client>/<Name>.list`（单端专属），支持三种通用语法：
+  - `DOMAIN-SUFFIX,example.com`（或 `+...`）：追加规则；
+  - `-DOMAIN,ad.example.com`：精确剔除上游某条规则；
+  - `!DOMAIN-SUFFIX,wxs.qq.com`：子树剔除（移除该规则及所有被其包含的子域或子网段）。
+
+### 本地校验与构建命令
+```bash
+# 离线校验 manifest 与全部自定义补丁语法（毫秒级）
+python3 -m rulebuild check --inputs-dir inputs
+
+# 运行完整单元测试
+python3 -m unittest discover -s tests -v
+
+# 拉取实时上游并编译四端产物到 dist/
+python3 -m rulebuild build --inputs-dir inputs --out-dir dist --report-md dist/report.md
 ```
 
-[Surge 配置说明与迁移进展](surge/README.md)
+---
 
-## 来源
+## 3. 客户端接入方式（产物位于 `rules` 分支）
 
-部分内容取自 [ddgksf2013](https://github.com/ddgksf2013)
+GitHub Actions 每日北京时间 `07:00` 及 `inputs/` 变更推送后，会将最新编译通过安全与稳定性门禁的四端规则和配套绑定片段发布到独立的 **`rules` 分支**（保持 `main` 分支轻量无历史体积膨胀）：
 
-## API
-
-[OpenAPI](https://github.com/Peng-YM/QuanX/tree/master/Tools/OpenAPI)@[Peng-YM](https://github.com/Peng-YM)
-[Parser](https://github.com/KOP-XIAO/QuantumultX)@[KOP-XIAO](https://github.com/KOP-XIAO)
-[Developer](https://github.com/crossutility/Quantumult-X)@[crossutility](https://github.com/crossutility/Quantumult-X)
+- **Mihomo / FlClash**：使用 [flclash-mini-academic.ready.js](mihomo/overrides/flclash-mini-academic.ready.js)，或直接参考 `rules` 分支下的 `mihomo/rulesets-mihomo.yaml`（纯域名集已自动优化为 `behavior: domain`）。
+- **Surge**：结合 [profile.example.conf](surge/profile.example.conf) 引用 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/surge/rulesets-surge.conf`。
+- **Quantumult X**：复制 `rules` 分支下的 `quantumult-x/rulesets-quantumult-x.conf` 到 `[filter_remote]` 与 `[filter_local]`（全部为原生三列格式，`opt-parser=false`）。
+- **Loon**：复制 `rules` 分支下的 `loon/rulesets-loon.conf` 到 `[Remote Rule]` 与 `[Rule]`。

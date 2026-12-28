@@ -1,0 +1,181 @@
+# 统一分流规则总控清单（Single Source of Truth）
+#
+# 设计原则：
+# 1. 开源规则为主体（每日自动拉取），个人自定义分层叠加（inputs/shared + inputs/clients/<target>）。
+# 2. 顺序即全局优先级（1 -> 11）：编译器自动执行「同集内包含折叠」与「跨集前置包含消隐」，
+#    确保 Mihomo/Surge/Loon（顺序首命中）与 Quantumult X（精确度优先）行为 100% 一致。
+# 3. 所有纯域名集（2~10）均排在含公网 IP 的集合（11 Telegram）及内置 GEOIP,CN 之前，防止本地明文 DNS 泄漏。
+# 4. 最终兜底（GEOIP,CN + FINAL/MATCH）不生成冗余 .list 文件，直接交由各客户端原生机制与策略组接管。
+
+version: 1
+
+hosting:
+  # 默认指向 rules 产物分支（可通过 CLI --base-url 覆盖，例如调试或切回 main）
+  base_url: https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules
+  interval: 86400
+
+clients:
+  mihomo:
+    final: "🐟 漏网之鱼"
+    geoip_cn: DIRECT
+    geosite_cn: DIRECT
+    policies:
+      direct: DIRECT
+      reject: "🛑 广告拦截"
+      academic: "🎓 学术直连"
+      bilibili: "📺 哔哩哔哩"
+      ai: "🤖 AI服务"
+      residential: "🏠 家宽服务"
+      streaming: "🎬 国外媒体"
+      apple: "🍎 苹果服务"
+      proxy: "节点选择"
+      telegram: "✈️ Telegram"
+
+  surge:
+    final: "兜底"
+    geoip_cn: DIRECT
+    policies:
+      direct: DIRECT
+      reject: REJECT
+      academic: "学术"
+      bilibili: "哔哩哔哩"
+      ai: "AI"
+      residential: "家宽"
+      streaming: "流媒体"
+      apple: "苹果"
+      proxy: "普通节点"
+      telegram: "Telegram"
+
+  quantumult-x:
+    final: "通用"
+    geoip_cn: direct
+    policies:
+      direct: direct
+      reject: reject
+      academic: "学术"
+      bilibili: "哔哩哔哩"
+      ai: "AI"
+      residential: "家宽"
+      streaming: "流媒体"
+      apple: direct
+      proxy: "通用"
+      telegram: "通用"
+
+  loon:
+    final: PROXY
+    geoip_cn: DIRECT
+    policies:
+      direct: DIRECT
+      reject: REJECT
+      academic: "学术"
+      bilibili: "哔哩哔哩"
+      ai: "AI"
+      residential: "家宽"
+      streaming: "流媒体"
+      apple: "苹果"
+      proxy: PROXY
+      telegram: "Telegram"
+
+rulesets:
+  # 1. 局域网、环回、运营商共享地址及 Tailscale 直连（含内网 CIDR，自动标记 no-resolve / inserted）
+  - name: LAN
+    policy: direct
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.list
+
+  # 2. 高校与学术期刊文献（排在 AdBlock 前，自动保护期刊下载/Cookie 同意脚本不被广告表误杀）
+  - name: Academic
+    policy: academic
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-scholar-!cn.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-scholar-cn.list
+    exclude_sources:
+      # 以下检索与影子图书馆在境内被墙，排除后归入后面的 Proxy 集走代理
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google-scholar.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/sci-hub.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/z-library.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/libgen.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/annas-archive.list
+
+  # 3. 广告与追踪拦截（纯域名/关键词，编译期通过 shared/adblock.list 自动剥离微信/视频防误杀白名单）
+  - name: AdBlock
+    policy: reject
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD, DOMAIN-WILDCARD]
+    sources:
+      - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list
+      - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list
+
+  # 4. 哔哩哔哩（默认直连，看番可切香港/台湾；大陆重度视频流 CDN 已剥离归入 China 直连省流量）
+  - name: BiliBili
+    policy: bilibili
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/bilibili.list
+
+  # 5. AI 服务（严禁走香港节点，固定指向美/日/新或纯净出口）
+  - name: AI
+    policy: ai
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD, PROCESS-NAME]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.list
+
+  # 6. 家宽与高风控支付服务（PayPal / Stripe / 支付网关等需真人住宅或固定注册地 IP）
+  - name: Residential
+    policy: residential
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/paypal.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/stripe.list
+
+  # 7. 国际流媒体（含 YouTube / Netflix / Disney+ / Spotify / Apple TV+ / 巴哈姆特 / TikTok）
+  - name: Streaming
+    policy: streaming
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple-tvplus.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/netflix.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/disney.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/spotify.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/bahamut.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/tiktok.list
+      - https://raw.githubusercontent.com/Rabbit-Spec/Clash/Master/Rules/GlobalMedia.yaml
+
+  # 8. 苹果通用与 iCloud 服务（排在 Residential 与 Streaming 后，自动剪枝 Apple Pay 与 Apple TV）
+  - name: Apple
+    policy: apple
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/icloud.list
+
+  # 9. Telegram（含域名与官方 MTProto 直连 IP 段；桌面/Loon 带 no-resolve、QX 域名优先匹配，零本地 DNS 泄漏）
+  - name: Telegram
+    policy: telegram
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, IP-CIDR, IP-CIDR6]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.list
+      - https://core.telegram.org/resources/cidr.txt
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.list
+
+  # 10. 通用海外代理（含海外常见服务、GitHub、开发者基础设施、Google Scholar 与影子图书馆；天然排除 @cn 国内 CDN）
+  - name: Proxy
+    policy: proxy
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google-scholar.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/sci-hub.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/z-library.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/libgen.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/annas-archive.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/github.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.list
+
+  # 11. 国内全量域名（含 .cn、国内主流大厂、微信/支付宝、国内 AI 及 Steam/微软/苹果国内 @cn 下载 CDN）
+  - name: China
+    policy: direct
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.list

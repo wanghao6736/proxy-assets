@@ -1,0 +1,4 @@
+# Apple 通用服务补充
+# macOS 开发者公证上传专用 S3 桶
+DOMAIN,notary-submissions-prod.s3-accelerate.amazonaws.com
+DOMAIN,notary-submissions-prod.s3.us-west-2.amazonaws.com

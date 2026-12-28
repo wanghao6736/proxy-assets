@@ -35,6 +35,18 @@ subs/
 *.yaml
 *.yml
 !.github/**/*.yml
+!inputs/
+!inputs/**/*.yaml
+!inputs/**/*.yml
+
+# --- build & python artifacts ------------------------------------------------
+dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
 
 # --- local-only scratch ------------------------------------------------------
 # Notes about how this repository is organised -- provenance classes, the URL
@@ -43,6 +55,7 @@ subs/
 # whoever fetches a rule set. docs/repo-notes.md is the reorganisation write-up;
 # it is also recoverable from history (it was README.md up to 2adeeef).
 docs/
+AGENTS.md
 
 # JS/Debug/ became quantumult-x/js/Debug/ in the same reorganisation. Its three
 # files were already tracked before the pattern was added, so they stay tracked;

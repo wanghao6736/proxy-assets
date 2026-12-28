@@ -1,0 +1,17 @@
+# 国际流媒体边缘 CDN 与精确端点补充（排在 Apple 之前，优先接管 Apple TV）
+
+DOMAIN-SUFFIX,tv.apple.com
+DOMAIN,tv.applemusic.com
+DOMAIN,hls.itunes.apple.com
+DOMAIN,hls-amt.itunes.apple.com
+DOMAIN,np-edge.itunes.apple.com
+DOMAIN,play-edge.itunes.apple.com
+DOMAIN,uts-api.itunes.apple.com
+
+DOMAIN,netflix.com.edgesuite.net
+DOMAIN,disneyplus.com.ssl.sc.omtrdc.net
+DOMAIN-SUFFIX,max.com
+DOMAIN-SUFFIX,vimeo.com
+DOMAIN-SUFFIX,vimeocdn.com
+DOMAIN-SUFFIX,imetyou.top
+DOMAIN-SUFFIX,lzlukvca.cc
