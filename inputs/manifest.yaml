@@ -84,7 +84,16 @@ rulesets:
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.list
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.list
 
-  # 2. 高校与学术期刊文献（排在 AdBlock 前，自动保护期刊下载/Cookie 同意脚本不被广告表误杀）
+  # 2. 广告与追踪拦截（纯域名后缀集：确保在 QX 分流优化下以更长子后缀精准压过国内主域，并使 Mihomo 自动启用 domain 字典树）
+  - name: AdBlock
+    policy: reject
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
+    sources:
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.list
+      - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list
+      - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list
+
+  # 3. 高校与学术期刊文献（默认直连认机构 IP，离校可切代理；被墙检索站已剥离至 Proxy）
   - name: Academic
     policy: academic
     allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
@@ -98,15 +107,6 @@ rulesets:
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/z-library.list
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/libgen.list
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/annas-archive.list
-
-  # 3. 广告与追踪拦截（纯域名后缀集：确保在 QX 分流优化下以更长子后缀精准压过国内主域，并使 Mihomo 自动启用 domain 字典树）
-  - name: AdBlock
-    policy: reject
-    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
-    sources:
-      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.list
-      - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list
-      - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list
 
   # 4. 哔哩哔哩（默认直连，看番可切香港/台湾；大陆重度视频流 CDN 已剥离归入 China 直连省流量）
   - name: BiliBili
