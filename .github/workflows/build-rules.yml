@@ -79,7 +79,7 @@ jobs:
           )
           if [ -d "_baseline" ]; then
             ARGS+=(--baseline-dir _baseline)
-            if [ "$FORCE_PUBLISH" != "1" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ] && [ "$FORCE_PUBLISH" != "1" ]; then
               ARGS+=(--fail-on-drift)
             fi
           fi

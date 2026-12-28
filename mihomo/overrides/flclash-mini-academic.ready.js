@@ -114,8 +114,8 @@ function main(config) {
   config["rule-providers"] = {
     "LAN": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/LAN.list", path: "LAN.list", interval: 86400 },
     "Academic": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Academic.list", path: "Academic.list", interval: 86400 },
-    "AdBlock": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/AdBlock.list", path: "AdBlock.list", interval: 86400 },
-    "BiliBili": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/BiliBili.list", path: "BiliBili.list", interval: 86400 },
+    "AdBlock": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/AdBlock.list", path: "AdBlock.list", interval: 86400 },
+    "BiliBili": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/BiliBili.list", path: "BiliBili.list", interval: 86400 },
     "AI": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/AI.list", path: "AI.list", interval: 86400 },
     "Residential": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Residential.list", path: "Residential.list", interval: 86400 },
     "Streaming": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Streaming.list", path: "Streaming.list", interval: 86400 },

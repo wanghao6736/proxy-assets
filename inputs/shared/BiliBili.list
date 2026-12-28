@@ -17,6 +17,7 @@
 !DOMAIN-SUFFIX,maoercdn.com
 !DOMAIN-SUFFIX,missevan.com
 
-# 港澳台番剧专属 CDN 与缓存匹配补充
+# 港澳台与海外番剧专属 Akamai CDN 精确主机（避免使用在 QX 规则优化下会被压制的 host-keyword）
 DOMAIN,upos-hz-mirrorakam.akamaized.net
-DOMAIN-KEYWORD,cn-hk-eq-bcache-
+DOMAIN,upos-bstar-mirrorakam.akamaized.net
+DOMAIN,upos-bstar1-mirrorakam.akamaized.net

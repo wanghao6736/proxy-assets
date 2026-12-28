@@ -88,3 +88,9 @@ DOMAIN,notebooklm.googleapis.com
 DOMAIN,jules.google.com
 DOMAIN,stitch.withgoogle.com
 DOMAIN,gateway.ai.cloudflare.com
+
+# Apple Intelligence 私密云计算与 ChatGPT 协同中继端点（统一两方中继出口）
+DOMAIN,apple-relay.apple.com
+DOMAIN,apple-relay.cloudflare.com
+DOMAIN,apple-relay.fastly-edge.com
+DOMAIN,apple-relay.mask.apple-dns.net

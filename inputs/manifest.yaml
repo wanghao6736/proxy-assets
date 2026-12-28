@@ -99,18 +99,19 @@ rulesets:
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/libgen.list
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/annas-archive.list
 
-  # 3. 广告与追踪拦截（纯域名/关键词，编译期通过 shared/adblock.list 自动剥离微信/视频防误杀白名单）
+  # 3. 广告与追踪拦截（纯域名后缀集：确保在 QX 分流优化下以更长子后缀精准压过国内主域，并使 Mihomo 自动启用 domain 字典树）
   - name: AdBlock
     policy: reject
-    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD, DOMAIN-WILDCARD]
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
     sources:
-      - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list
+      - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.list
       - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list
+      - https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list
 
   # 4. 哔哩哔哩（默认直连，看番可切香港/台湾；大陆重度视频流 CDN 已剥离归入 China 直连省流量）
   - name: BiliBili
     policy: bilibili
-    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
     sources:
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/bilibili.list
 
