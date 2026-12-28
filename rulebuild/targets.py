@@ -265,11 +265,8 @@ class QuantumultXTarget:
                 continue
             url = _remote_url(hosting, self.ruleset_relpath(cs.spec.name))
             policy = client.resolve_policy(cs.spec.policy)
-            inserted = (
-                ", inserted-resource=true"
-                if idx == 0 and cs.spec.policy.lower() == "direct"
-                else ""
-            )
+            # Remote sets containing IP rules must load before [filter_local] geoip, cn
+            inserted = ", inserted-resource=true" if cs.no_resolve else ""
             lines.append(
                 f"{url}, tag={cs.spec.name}, force-policy={policy}{inserted}, "
                 f"update-interval={hosting.interval}, opt-parser=false, enabled=true"

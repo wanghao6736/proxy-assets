@@ -59,7 +59,7 @@ clients:
       streaming: "流媒体"
       apple: direct
       proxy: "通用"
-      telegram: "通用"
+      telegram: "Telegram"
 
   loon:
     final: PROXY
