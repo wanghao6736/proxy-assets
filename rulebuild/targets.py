@@ -275,7 +275,8 @@ class QuantumultXTarget:
         lines.extend([
             "",
             "[filter_local]",
-            "# 确保以下两行位于本地规则末尾（切勿将 geoip 置于远程 IP 规则之前）",
+            "# 未收录域名直接交由远端代理解析（零本地 DNS 泄漏）；纯 IP 请求继续匹配下方 geoip",
+            f"host-keyword, ., {client.final}",
         ])
         if client.geoip_cn:
             lines.append(f"geoip, cn, {client.geoip_cn}")

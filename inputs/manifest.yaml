@@ -92,7 +92,7 @@ rulesets:
   # 3. 海外学术期刊与科研文献（在校默认直连认机构 IP，离校可一键切代理；国内高校知网已归入 China 恒定直连，被墙检索站已剥离至 Proxy）
   - name: Academic
     policy: academic
-    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
     sources:
       - local:domains/ScholarOversea.list
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-scholar-!cn.list
@@ -107,7 +107,7 @@ rulesets:
   # 4. AI 在线服务与接口（严禁走香港节点，指向家宽或非港纯净出口；HF/Ollama 等大体积模型下载已剥离至 Proxy）
   - name: AI
     policy: ai
-    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD, PROCESS-NAME]
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, PROCESS-NAME]
     sources:
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.list
     exclude_sources:
@@ -126,7 +126,7 @@ rulesets:
   # 6. 国际流媒体（含 YouTube / Netflix / Disney+ / Spotify / Apple TV+ / 巴哈姆特 / TikTok）
   - name: Streaming
     policy: streaming
-    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
     sources:
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple-tvplus.list
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.list
@@ -159,7 +159,7 @@ rulesets:
   # 9. 通用海外代理（含海外常见服务、GitHub、HF/Ollama 模型仓库、开发者基础设施、Google Scholar 与影子图书馆）
   - name: Proxy
     policy: proxy
-    allow_kinds: [DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD]
+    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]
     sources:
       - local:domains/ModelHubs.list
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google-scholar.list

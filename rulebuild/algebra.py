@@ -84,6 +84,30 @@ class RuleIndex:
                 return True
         return False
 
+    def _wildcard_covered(self, pattern: str) -> bool:
+        labels = pattern.split(".")
+        wildcard_seen = False
+        trailing_start = len(labels)
+        for idx in range(len(labels) - 1, -1, -1):
+            if "*" in labels[idx] or "?" in labels[idx]:
+                wildcard_seen = True
+                break
+            trailing_start = idx
+
+        if not wildcard_seen:
+            if pattern in self.exact_domains or self._domain_covered_by_suffix(pattern):
+                return True
+        elif trailing_start < len(labels):
+            trailing_suffix = ".".join(labels[trailing_start:])
+            if self._domain_covered_by_suffix(trailing_suffix):
+                return True
+
+        if self.keywords:
+            fragments = [frag for frag in pattern.replace("?", "*").split("*") if frag]
+            if any(self._covered_by_keyword(frag) for frag in fragments):
+                return True
+        return False
+
     def _cidr_covered(self, version: int, lo: int, hi: int) -> bool:
         intervals = self._v6 if version == 6 else self._v4
         starts = self._v6_starts if version == 6 else self._v4_starts
@@ -111,6 +135,9 @@ class RuleIndex:
 
         if kind is RuleKind.DOMAIN_KEYWORD:
             return self._covered_by_keyword(val)
+
+        if kind is RuleKind.DOMAIN_WILDCARD:
+            return candidate.key() in self.other_keys or self._wildcard_covered(val)
 
         if kind in (RuleKind.IP_CIDR, RuleKind.IP_CIDR6):
             version, lo, hi = _cidr_bounds(kind, val)
@@ -140,8 +167,9 @@ def fold_internal_rules(
 
     Order-independent and O(N):
     - ``DOMAIN-KEYWORD`` covered by a shorter keyword is dropped.
-    - ``DOMAIN-SUFFIX`` covered by a shorter parent suffix or a keyword is dropped.
-    - ``DOMAIN`` covered by any surviving suffix or keyword is dropped.
+    - ``DOMAIN-SUFFIX`` covered by a shorter parent suffix is dropped (never by a
+      ``DOMAIN-KEYWORD``, which has lower global specificity in Quantumult X).
+    - ``DOMAIN`` / ``DOMAIN-WILDCARD`` covered by any surviving ``DOMAIN-SUFFIX`` is dropped.
     - ``IP-CIDR`` / ``IP-CIDR6`` strictly inside a broader network in the set is dropped.
     """
     unique = dedup_preserve_order(rules)
@@ -161,8 +189,6 @@ def fold_internal_rules(
     raw_suffixes = {r.value for r in unique if r.kind is RuleKind.DOMAIN_SUFFIX}
     kept_suffixes: set[str] = set()
     for suf in raw_suffixes:
-        if any(kw in suf for kw in minimal_keywords):
-            continue
         labels = suf.split(".")
         if any(".".join(labels[i:]) in raw_suffixes for i in range(1, len(labels))):
             continue
@@ -191,7 +217,6 @@ def fold_internal_rules(
 
     domain_helper = RuleIndex(
         [RuleIR(RuleKind.DOMAIN_SUFFIX, s) for s in kept_suffixes]
-        + [RuleIR(RuleKind.DOMAIN_KEYWORD, k) for k in minimal_keywords]
     )
 
     folded: list[RuleIR] = []
@@ -205,7 +230,7 @@ def fold_internal_rules(
         elif r.kind is RuleKind.DOMAIN_SUFFIX:
             if r.value in kept_suffixes:
                 folded.append(r)
-        elif r.kind is RuleKind.DOMAIN:
+        elif r.kind in (RuleKind.DOMAIN, RuleKind.DOMAIN_WILDCARD):
             if not domain_helper.subsumes(r):
                 folded.append(r)
         elif r.kind is RuleKind.IP_CIDR:

@@ -116,6 +116,14 @@ jobs:
               fi
             done
             if [ "$CHANGED" -eq 0 ]; then
+              for f in $(cd _baseline && find . -maxdepth 3 -type f ! -path './.git/*' ! -name 'MANIFEST.json' | sed 's|^\./||'); do
+                if [ ! -f "dist/$f" ]; then
+                  CHANGED=1
+                  break
+                fi
+              done
+            fi
+            if [ "$CHANGED" -eq 0 ]; then
               echo "All rulesets and bindings are byte-identical to origin/rules; skipping push."
               exit 0
             fi

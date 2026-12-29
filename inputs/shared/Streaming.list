@@ -10,6 +10,15 @@ DOMAIN,uts-api.itunes.apple.com
 
 DOMAIN,netflix.com.edgesuite.net
 DOMAIN,disneyplus.com.ssl.sc.omtrdc.net
+DOMAIN-SUFFIX,abematv.akamaized.net
+DOMAIN-SUFFIX,linear-abematv.akamaized.net
+DOMAIN-SUFFIX,ds-linear-abematv.akamaized.net
+DOMAIN-SUFFIX,vod-abematv.akamaized.net
+DOMAIN-SUFFIX,discovery.uplynk.com
+DOMAIN-SUFFIX,hamivideo.cdn.hinet.net
+DOMAIN-SUFFIX,joox.com
+DOMAIN,rthklive1-lh.akamaihd.net
+DOMAIN,rthklive2-lh.akamaihd.net
 DOMAIN-SUFFIX,max.com
 DOMAIN-SUFFIX,vimeo.com
 DOMAIN-SUFFIX,vimeocdn.com

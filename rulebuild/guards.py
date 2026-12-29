@@ -86,12 +86,16 @@ def audit_qx_specificity_parity(compiled_sets: list[CompiledRuleset]) -> list[st
     Under ``filter_match_optimization = true``, QX matches longer suffixes and exact
     hosts before shorter suffixes or keywords regardless of list order. If a lower-priority
     set still contains a rule subsumed by a higher-priority set with a different policy,
-    QX would route it differently from Mihomo/Surge/Loon.
+    or if a higher-priority set relies on lower-tier ``DOMAIN-KEYWORD`` / ``DOMAIN-WILDCARD``
+    while a lower-priority set with a different policy holds ``DOMAIN-SUFFIX``, QX would
+    route intersecting domains differently from Mihomo/Surge/Loon.
     """
     warnings: list[str] = []
     prior_sets: list[tuple[CompiledRuleset, RuleIndex]] = []
+    tier3_kinds = frozenset({RuleKind.DOMAIN_KEYWORD, RuleKind.DOMAIN_WILDCARD})
 
     for current in compiled_sets:
+        has_suffix = any(r.kind is RuleKind.DOMAIN_SUFFIX for r in current.rules)
         for earlier, index in prior_sets:
             if earlier.spec.policy == current.spec.policy:
                 continue
@@ -103,6 +107,16 @@ def audit_qx_specificity_parity(compiled_sets: list[CompiledRuleset]) -> list[st
                         f"subsumed by earlier {earlier.spec.name} ({earlier.spec.policy})"
                     )
                     break
+
+            if has_suffix:
+                tier3_rule = next((r for r in earlier.rules if r.kind in tier3_kinds), None)
+                if tier3_rule is not None:
+                    warnings.append(
+                        f"QX specificity conflict: earlier {earlier.spec.name} "
+                        f"({earlier.spec.policy}) uses {tier3_rule.format_classical(include_no_resolve=False)} "
+                        f"which has lower QX specificity than DOMAIN-SUFFIX rules in later "
+                        f"{current.spec.name} ({current.spec.policy})"
+                    )
         prior_sets.append((current, RuleIndex(current.rules)))
 
     return warnings

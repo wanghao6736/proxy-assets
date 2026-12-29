@@ -17,7 +17,15 @@ from rulebuild.guards import (
     check_privacy,
     evaluate_drift,
 )
-from rulebuild.models import PatchEntry, RuleIR, RuleKind, SourceSpec
+from rulebuild.models import (
+    CompiledRuleset,
+    PatchEntry,
+    RuleIR,
+    RuleKind,
+    RulesetSpec,
+    RulesetStats,
+    SourceSpec,
+)
 from rulebuild.parsers import RuleParseError, parse_patch_file, parse_rule_line, parse_source_rules
 
 
@@ -65,6 +73,16 @@ class FormatAdapterTests(unittest.TestCase):
         self.assertEqual(skipped, 1)
         self.assertEqual(rules, [RuleIR(RuleKind.DOMAIN, "ads.example.com")])
 
+    def test_domain_regex_with_comma_quantifiers(self) -> None:
+        r_with_policy = parse_rule_line(r"DOMAIN-REGEX,^foo\.[a-z]{1,3}\.com$,PROXY")
+        self.assertEqual(r_with_policy, RuleIR(RuleKind.DOMAIN_REGEX, r"^foo\.[a-z]{1,3}\.com$"))
+
+        r_bare = parse_rule_line(r"DOMAIN-REGEX,^bar-[0-9]{2,4}\.net$")
+        self.assertEqual(r_bare, RuleIR(RuleKind.DOMAIN_REGEX, r"^bar-[0-9]{2,4}\.net$"))
+
+        with self.assertRaises(RuleParseError):
+            parse_rule_line("DOMAIN-REGEX,[unclosed")
+
 
 class AlgebraAndSubsumptionTests(unittest.TestCase):
     def test_coalesced_cidr_and_domain_containment(self) -> None:
@@ -84,6 +102,9 @@ class AlgebraAndSubsumptionTests(unittest.TestCase):
         self.assertTrue(idx.subsumes(RuleIR(RuleKind.DOMAIN, "exact.only.org")))
         # Keyword covers suffix containing it
         self.assertTrue(idx.subsumes(RuleIR(RuleKind.DOMAIN_SUFFIX, "spotifycdn.com")))
+        # Suffix covers wildcard beneath it, while exact host does not
+        self.assertTrue(idx.subsumes(RuleIR(RuleKind.DOMAIN_WILDCARD, "*.wiley.com")))
+        self.assertFalse(idx.subsumes(RuleIR(RuleKind.DOMAIN_WILDCARD, "*.exact.only.org")))
         # Coalesced CIDR check
         self.assertTrue(idx.subsumes(RuleIR(RuleKind.IP_CIDR, "10.0.0.0/8")))
         self.assertFalse(idx.subsumes(RuleIR(RuleKind.IP_CIDR, "192.168.0.0/16")))
@@ -107,6 +128,16 @@ class AlgebraAndSubsumptionTests(unittest.TestCase):
                 RuleIR(RuleKind.IP_CIDR, "10.0.0.0/8"),
             ],
         )
+
+    def test_fold_internal_preserves_domain_and_suffix_alongside_keyword(self) -> None:
+        raw = [
+            RuleIR(RuleKind.DOMAIN, "youtubei.googleapis.com"),
+            RuleIR(RuleKind.DOMAIN_SUFFIX, "youtube.com"),
+            RuleIR(RuleKind.DOMAIN_KEYWORD, "youtube"),
+        ]
+        folded, dropped = fold_internal_rules(raw)
+        self.assertEqual(dropped, 0)
+        self.assertEqual(folded, raw)
 
     def test_patch_add_remove_and_subtree_bang(self) -> None:
         base = [
@@ -248,8 +279,26 @@ rulesets:
             self.assertIn("FINAL,FinalGroup,dns-failed", surge_conf)
             qx_conf = result.artifacts["quantumult-x"].files["quantumult-x/rulesets-quantumult-x.conf"]
             self.assertIn("tag=LAN, force-policy=direct, inserted-resource=true", qx_conf)
+            self.assertIn("host-keyword, ., 通用\ngeoip, cn, direct\nfinal, 通用", qx_conf)
             self.assertIn("224.0.0.0/24", result.artifacts["quantumult-x"].files["quantumult-x/rules/LAN.list"])
             self.assertNotIn("224.0.0.0/3", result.artifacts["quantumult-x"].files["quantumult-x/rules/LAN.list"])
+
+    def test_qx_specificity_guard_catches_keyword_before_suffix(self) -> None:
+        earlier = CompiledRuleset(
+            spec=RulesetSpec(name="Streaming", policy="streaming", sources=()),
+            rules=(RuleIR(RuleKind.DOMAIN_KEYWORD, "youtube"),),
+            no_resolve=False,
+            stats=RulesetStats(name="Streaming", policy_key="streaming"),
+        )
+        later = CompiledRuleset(
+            spec=RulesetSpec(name="Proxy", policy="proxy", sources=()),
+            rules=(RuleIR(RuleKind.DOMAIN_SUFFIX, "googleapis.com"),),
+            no_resolve=False,
+            stats=RulesetStats(name="Proxy", policy_key="proxy"),
+        )
+        warnings = audit_qx_specificity_parity([earlier, later])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("DOMAIN-KEYWORD,youtube", warnings[0])
 
     def test_security_and_poison_guards(self) -> None:
         with self.assertRaises(GuardError):

@@ -67,5 +67,5 @@ GitHub Actions 每日北京时间 `07:00` 及 `inputs/` 变更推送后，会将
 
 - **Mihomo / FlClash**：使用 [flclash-mini-academic.ready.js](mihomo/overrides/flclash-mini-academic.ready.js)，或直接参考 `rules` 分支下的 `mihomo/rulesets-mihomo.yaml`（纯域名集已自动优化为 `behavior: domain`）。
 - **Surge**：结合 [profile.example.conf](surge/profile.example.conf) 引用 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/surge/rulesets-surge.conf`。
-- **Quantumult X**：复制 `rules` 分支下的 `quantumult-x/rulesets-quantumult-x.conf` 到 `[filter_remote]` 与 `[filter_local]`（全部为原生三列格式，`opt-parser=false`）。
-- **Loon**：复制 `rules` 分支下的 `loon/rulesets-loon.conf` 到 `[Remote Rule]` 与 `[Rule]`。
+- **Quantumult X**：结合 [QuantumultX.conf](quantumult-x/profile/QuantumultX.conf) 或复制 `rules` 分支下的 `quantumult-x/rulesets-quantumult-x.conf` 到 `[filter_remote]` 与 `[filter_local]`（原生三列格式，`opt-parser=false`）。
+- **Loon**：结合 [loon/profile.example.conf](loon/profile.example.conf) 或复制 `rules` 分支下的 `loon/rulesets-loon.conf` 到 `[Remote Rule]` 与 `[Rule]`。

@@ -1,24 +1,82 @@
 /**
  * FlClash / mihomo 覆写脚本 —— 10 集统一分流（学术 / AI / 家宽 / 流媒体 / TG）
  *
- * 14 个策略组（6 业务组 + 8 底层组）与 Quantumult X / Surge / inputs/manifest.yaml 100% 对齐。
+ * 14 个策略组（6 业务组 + 8 底层组）与 Surge / Quantumult X / Loon / inputs/manifest.yaml 100% 对齐。
  * 文末 rule-providers 与 rules 段由 `rulebuild build` 生成的 dist/mihomo/rulesets-mihomo.js 同步。
  */
 
+// 可选：填入独立的家宽/纯净专线订阅 URL（原生支持 Clash YAML 或 VLESS/VMess/SS/Trojan Base64 通用订阅）。
+// 公开仓库保持留空 ""（单订阅下自动隐藏「家宽」组并将 AI/支付安全指向非港出口）；
+// 本机 FlClash 脚本中填入后自动启用「主订阅 + 家宽专线」双订阅物理隔离。
+const HOME_SUB_URL = "";
+
 function main(config) {
+  const INFO_FILTER_BODY = "剩余|流量|到期|续费|应急|官网|套餐|重置|网址|失联";
+  const INFO_FILTER = `(?i)${INFO_FILTER_BODY}`;
+  const INFO_RE = new RegExp(INFO_FILTER_BODY, "i");
+  const RESIDENTIAL_RE = /家宽|住宅|原生|\bisp\b|residential/i;
+
   const REGIONS = [
-    { name: "香港", filter: "(?i)🇭🇰|港|\\bhk\\b|hongkong|hong kong" },
-    { name: "台湾", filter: "(?i)🇹🇼|台|\\btw\\b|taiwan" },
-    { name: "新加坡", filter: "(?i)🇸🇬|新加坡|坡|狮城|\\bsg\\b|singapore" },
-    { name: "日本", filter: "(?i)🇯🇵|日本|川日|东京|大阪|\\bjp\\b|japan" },
-    { name: "美国", filter: "(?i)🇺🇸|美|\\bus\\b|\\busa\\b|united states|洛杉矶|圣何塞|西雅图|芝加哥" },
-    { name: "韩国", filter: "(?i)🇰🇷|韩|\\bkr\\b|korea|首尔" },
+    { name: "香港", filter: "(?i)🇭🇰|香港|港|(?<![a-z])hk(?![a-z])|hong[ ]?kong" },
+    { name: "台湾", filter: "(?i)🇹🇼|台湾|台灣|台北|(?<![a-z])tw(?![a-z])|taiwan" },
+    { name: "新加坡", filter: "(?i)🇸🇬|新加坡|狮城|獅城|(?<![a-z])sg(?![a-z])|singapore" },
+    { name: "日本", filter: "(?i)🇯🇵|日本|川日|东京|東京|大阪|(?<![a-z])jp(?![a-z])|japan" },
+    { name: "美国", filter: "(?i)🇺🇸|美国|美國|洛杉矶|圣何塞|西雅图|芝加哥|(?<![a-z])usa?(?![a-z])|united[ ]states" },
+    { name: "韩国", filter: "(?i)🇰🇷|韩国|韓國|南韩|南韓|首尔|首爾|(?<![a-z])kr(?![a-z])|korea|seoul" },
   ];
 
   const REGION_NAMES = REGIONS.map((r) => r.name);
   const NO_HK_REGIONS = REGION_NAMES.filter((n) => n !== "香港");
-  const MAIN_REGION_FILTER = `(?i)${REGIONS.map((r) => r.filter.replace(/^\(\?i\)/, "")).join("|")}`;
+  const MAIN_REGION_BODY = REGIONS.map((r) => r.filter.replace(/^\(\?i\)/, "")).join("|");
+  const MAIN_REGION_FILTER = `(?i)${MAIN_REGION_BODY}`;
   const uniq = (names) => [...new Set(names)];
+
+  const homeUrl = HOME_SUB_URL.trim();
+  if (homeUrl) {
+    config["proxy-providers"] = {
+      ...(config["proxy-providers"] || {}),
+      Home: {
+        type: "http",
+        url: homeUrl,
+        path: "./providers/proxies/Home.yaml",
+        interval: 86400,
+        override: { "additional-prefix": "Home｜" },
+        "health-check": {
+          enable: true,
+          url: "https://www.gstatic.com/generate_204",
+          interval: 600,
+        },
+      },
+    };
+  }
+
+  const inlineHomeNodes = (config["proxies"] || [])
+    .map((p) => p && p.name)
+    .filter((n) => typeof n === "string" && RESIDENTIAL_RE.test(n) && !INFO_RE.test(n));
+
+  const hasDedicatedHome = Boolean(homeUrl) || inlineHomeNodes.length > 0;
+  const homeGroup = homeUrl
+    ? {
+        name: "家宽",
+        type: "select",
+        use: ["Home"],
+      }
+    : inlineHomeNodes.length > 0
+      ? {
+          name: "家宽",
+          type: "select",
+          proxies: uniq([...inlineHomeNodes, "美国", "日本", "新加坡", ...NO_HK_REGIONS]),
+        }
+      : {
+          name: "家宽",
+          type: "select",
+          hidden: true,
+          proxies: ["AI"],
+        };
+
+  const aiProxies = hasDedicatedHome
+    ? uniq(["家宽", "美国", "日本", "新加坡", ...NO_HK_REGIONS])
+    : uniq(["美国", "日本", "新加坡", ...NO_HK_REGIONS]);
 
   config["proxy-groups"] = [
     // ======= 6 个统一业务分流策略组 =======
@@ -32,20 +90,16 @@ function main(config) {
       type: "select",
       proxies: uniq(["通用", "台湾", "香港", "日本", "新加坡", "美国", "韩国"]),
     },
-    {
-      name: "家宽",
-      type: "select",
-      proxies: uniq(["通用", "美国", "日本", "新加坡", ...REGION_NAMES]),
-    },
+    homeGroup,
     {
       name: "AI",
       type: "select",
-      proxies: uniq(["家宽", "美国", "日本", "新加坡", ...NO_HK_REGIONS]),
+      proxies: aiProxies,
     },
     {
       name: "Telegram",
       type: "select",
-      proxies: uniq(["通用", "新加坡", "香港", ...REGION_NAMES]),
+      proxies: uniq(["新加坡", "香港", "通用", ...REGION_NAMES]),
     },
     {
       name: "学术",
@@ -57,31 +111,37 @@ function main(config) {
     {
       name: "自动选择",
       type: "url-test",
-      "include-all": true,
+      "include-all-proxies": true,
       filter: MAIN_REGION_FILTER,
+      "exclude-filter": INFO_FILTER,
       interval: 300,
       tolerance: 50,
     },
     ...REGIONS.map((r) => ({
       name: r.name,
       type: "url-test",
-      "include-all": true,
+      "include-all-proxies": true,
       filter: r.filter,
+      "exclude-filter": INFO_FILTER,
       interval: 300,
       tolerance: 50,
     })),
     {
       name: "冷门节点",
       type: "select",
-      "include-all": true,
-      "exclude-filter": MAIN_REGION_FILTER,
+      "include-all-proxies": true,
+      "exclude-filter": `(?i)${MAIN_REGION_BODY}|${INFO_FILTER_BODY}`,
     },
   ];
 
+  const baseDns = { ...(config["dns"] || {}) };
+  delete baseDns["fallback"];
+  delete baseDns["fallback-filter"];
+
   config["dns"] = {
-    ...(config["dns"] || {}),
+    ...baseDns,
     enable: true,
-    "prefer-h3": true,
+    "prefer-h3": false,
     "enhanced-mode": "fake-ip",
     "fake-ip-range": "198.18.0.1/16",
     "fake-ip-filter": [
@@ -102,26 +162,18 @@ function main(config) {
       "+.stun.*.*.*",
     ],
     "default-nameserver": ["223.5.5.5", "119.29.29.29"],
-    nameserver: ["https://doh.pub/dns-query"],
-    fallback: ["https://cloudflare-dns.com/dns-query"],
-    "fallback-filter": {
-      geoip: true,
-      "geoip-code": "CN",
-      geosite: ["gfw"],
-      ipcidr: [],
-      domain: null,
-    },
+    nameserver: ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"],
     "nameserver-policy": {
-      // 跨平台免配置竞速容错：macOS Wi-Fi (en0) 优先拿校园网/路由器 DHCP DNS，
-      // Windows / Linux / Android / 有线口或无 DHCP 环境自动零延迟回退至 system 与加密 DoH
-      "+.edu.cn": ["dhcp://en0", "system", "https://doh.pub/dns-query"],
+      // 优先走校园网/局域网网关 DNS（不与公网 DoH 并发竞速，避免公网 IP 覆盖校内 10.x 双视图地址）；
+      // 非 macOS Wi-Fi 或无 DHCP 环境自动使用 system DNS
+      "+.edu.cn": ["dhcp://en0", "system"],
       "+.lan": ["dhcp://en0", "system"],
       "+.home.arpa": ["dhcp://en0", "system"],
-      "geosite:cn": ["https://doh.pub/dns-query"],
+      "geosite:cn": ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"],
     },
-    "direct-nameserver": ["https://doh.pub/dns-query"],
+    "direct-nameserver": ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"],
     "direct-nameserver-follow-policy": true,
-    "proxy-server-nameserver": ["https://doh.pub/dns-query"],
+    "proxy-server-nameserver": ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"],
   };
 
   config["rule-providers"] = {
@@ -130,7 +182,7 @@ function main(config) {
     "Academic": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Academic.list", path: "Academic.list", interval: 86400 },
     "AI": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/AI.list", path: "AI.list", interval: 86400 },
     "Residential": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Residential.list", path: "Residential.list", interval: 86400 },
-    "Streaming": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Streaming.list", path: "Streaming.list", interval: 86400 },
+    "Streaming": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Streaming.list", path: "Streaming.list", interval: 86400 },
     "Apple": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Apple.list", path: "Apple.list", interval: 86400 },
     "Telegram": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Telegram.list", path: "Telegram.list", interval: 86400 },
     "Proxy": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Proxy.list", path: "Proxy.list", interval: 86400 },

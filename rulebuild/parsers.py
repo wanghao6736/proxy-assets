@@ -96,6 +96,7 @@ DOMAIN_LABEL_RE = re.compile(r"^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$")
 KEYWORD_RE = re.compile(r"^[a-z0-9_.-]+$")
 WILDCARD_RE = re.compile(r"^[a-z0-9*?._-]+$")
 SAFE_TOKEN_RE = re.compile(r"^[^\r\n,]+$")
+TRAILING_OPT_RE = re.compile(r"^[A-Za-z0-9_\u4e00-\u9fff -]+$")
 ADBLOCK_DOMAIN_RE = re.compile(r"^\|\|([a-zA-Z0-9_.-]+)\^(?:\$(?:important|third-party))?$")
 
 
@@ -197,10 +198,55 @@ def build_rule_ir(kind: RuleKind, raw_value: str, options: list[str]) -> RuleIR:
     elif kind in (RuleKind.PROCESS_NAME, RuleKind.USER_AGENT):
         if not SAFE_TOKEN_RE.match(value):
             raise RuleParseError(f"Invalid {kind.value} value: {raw_value!r}")
+    elif kind is RuleKind.DOMAIN_REGEX:
+        if "\r" in value or "\n" in value:
+            raise RuleParseError(f"Invalid newline in {kind.value}: {raw_value!r}")
+        try:
+            re.compile(value)
+        except re.error as exc:
+            raise RuleParseError(f"Invalid {kind.value} pattern {raw_value!r}: {exc}") from None
 
     lowered_opts = [opt.strip().lower() for opt in options if opt.strip()]
     no_resolve = "no-resolve" in lowered_opts and kind in IP_MATCH_KINDS
     return RuleIR(kind=kind, value=value, no_resolve=no_resolve)
+
+
+def _split_regex_payload(rest: str) -> tuple[str, list[str]]:
+    """Split trailing comma-separated options/policies from a DOMAIN-REGEX without breaking `{m,n}`."""
+    top_level_commas: list[int] = []
+    brace_depth = 0
+    bracket_depth = 0
+    escaped = False
+    for idx, ch in enumerate(rest):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\":
+            escaped = True
+            continue
+        if ch == "[":
+            bracket_depth += 1
+        elif ch == "]" and bracket_depth > 0:
+            bracket_depth -= 1
+        elif not bracket_depth:
+            if ch == "{":
+                brace_depth += 1
+            elif ch == "}" and brace_depth > 0:
+                brace_depth -= 1
+            elif ch == "," and brace_depth == 0:
+                top_level_commas.append(idx)
+
+    options: list[str] = []
+    end = len(rest)
+    for comma_pos in reversed(top_level_commas):
+        candidate = rest[comma_pos + 1 : end].strip()
+        if candidate and TRAILING_OPT_RE.match(candidate):
+            options.append(candidate)
+            end = comma_pos
+        else:
+            break
+    options.reverse()
+    return rest[:end].strip(), options
 
 
 def parse_rule_line(line: str, fmt: str = "auto") -> RuleIR:
@@ -232,6 +278,9 @@ def parse_rule_line(line: str, fmt: str = "auto") -> RuleIR:
             if upper_prefix in KNOWN_UNSUPPORTED_KINDS:
                 raise UnsupportedRuleKindError(f"Unsupported rule type: {upper_prefix}")
             raise RuleParseError(f"Unrecognized rule type {upper_prefix!r} in {line!r}")
+        if kind is RuleKind.DOMAIN_REGEX:
+            raw_val, options = _split_regex_payload(rest)
+            return build_rule_ir(kind, raw_val, options)
         fields = [part.strip() for part in rest.split(",")]
         raw_val = fields[0] if fields else ""
         # Strip any trailing policy column (e.g. DIRECT, REJECT, proxy) while keeping options
