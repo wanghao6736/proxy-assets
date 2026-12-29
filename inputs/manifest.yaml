@@ -16,22 +16,22 @@ hosting:
 
 clients:
   mihomo:
-    final: "🐟 漏网之鱼"
+    final: "通用"
     geoip_cn: DIRECT
     geosite_cn: DIRECT
     policies:
       direct: DIRECT
-      reject: "🛑 广告拦截"
-      academic: "🎓 学术直连"
-      ai: "🤖 AI服务"
-      residential: "🏠 家宽服务"
-      streaming: "🎬 国外媒体"
-      apple: "🍎 苹果服务"
-      proxy: "节点选择"
-      telegram: "✈️ Telegram"
+      reject: REJECT
+      academic: "学术"
+      ai: "AI"
+      residential: "家宽"
+      streaming: "流媒体"
+      apple: DIRECT
+      proxy: "通用"
+      telegram: "Telegram"
 
   surge:
-    final: "兜底"
+    final: "通用"
     geoip_cn: DIRECT
     policies:
       direct: DIRECT
@@ -40,8 +40,8 @@ clients:
       ai: "AI"
       residential: "家宽"
       streaming: "流媒体"
-      apple: "苹果"
-      proxy: "普通节点"
+      apple: DIRECT
+      proxy: "通用"
       telegram: "Telegram"
 
   quantumult-x:
@@ -59,7 +59,7 @@ clients:
       telegram: "Telegram"
 
   loon:
-    final: PROXY
+    final: "通用"
     geoip_cn: DIRECT
     policies:
       direct: DIRECT
@@ -68,8 +68,8 @@ clients:
       ai: "AI"
       residential: "家宽"
       streaming: "流媒体"
-      apple: "苹果"
-      proxy: PROXY
+      apple: DIRECT
+      proxy: "通用"
       telegram: "Telegram"
 
 rulesets:

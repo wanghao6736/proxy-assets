@@ -1,78 +1,66 @@
 /**
  * FlClash / mihomo 覆写脚本 —— 10 集统一分流（学术 / AI / 家宽 / 流媒体 / TG）
  *
- * 分组名与 inputs/manifest.yaml 中 clients.mihomo.policies 严格对齐。
+ * 14 个策略组（6 业务组 + 8 底层组）与 Quantumult X / Surge / inputs/manifest.yaml 100% 对齐。
  * 文末 rule-providers 与 rules 段由 `rulebuild build` 生成的 dist/mihomo/rulesets-mihomo.js 同步。
  */
 
 function main(config) {
   const REGIONS = [
-    { name: "🇭🇰 香港", filter: "(?i)🇭🇰|港|\\bhk\\b|hongkong|hong kong" },
-    { name: "🏝 台湾", filter: "(?i)🇹🇼|台|\\btw\\b|taiwan" },
-    { name: "🇸🇬 新加坡", filter: "(?i)🇸🇬|新加坡|坡|狮城|\\bsg\\b|singapore" },
-    { name: "🇯🇵 日本", filter: "(?i)🇯🇵|日本|川日|东京|大阪|\\bjp\\b|japan" },
-    { name: "🇺🇸 美国", filter: "(?i)🇺🇸|美|\\bus\\b|\\busa\\b|united states|洛杉矶|圣何塞|西雅图|芝加哥" },
-    { name: "🇰🇷 韩国", filter: "(?i)🇰🇷|韩|\\bkr\\b|korea|首尔" },
+    { name: "香港", filter: "(?i)🇭🇰|港|\\bhk\\b|hongkong|hong kong" },
+    { name: "台湾", filter: "(?i)🇹🇼|台|\\btw\\b|taiwan" },
+    { name: "新加坡", filter: "(?i)🇸🇬|新加坡|坡|狮城|\\bsg\\b|singapore" },
+    { name: "日本", filter: "(?i)🇯🇵|日本|川日|东京|大阪|\\bjp\\b|japan" },
+    { name: "美国", filter: "(?i)🇺🇸|美|\\bus\\b|\\busa\\b|united states|洛杉矶|圣何塞|西雅图|芝加哥" },
+    { name: "韩国", filter: "(?i)🇰🇷|韩|\\bkr\\b|korea|首尔" },
   ];
 
   const REGION_NAMES = REGIONS.map((r) => r.name);
-  const NO_HK_REGIONS = REGION_NAMES.filter((n) => !n.includes("香港"));
+  const NO_HK_REGIONS = REGION_NAMES.filter((n) => n !== "香港");
   const MAIN_REGION_FILTER = `(?i)${REGIONS.map((r) => r.filter.replace(/^\(\?i\)/, "")).join("|")}`;
   const uniq = (names) => [...new Set(names)];
 
   config["proxy-groups"] = [
+    // ======= 6 个统一业务分流策略组 =======
     {
-      name: "节点选择",
+      name: "通用",
       type: "select",
-      proxies: uniq(["⚡ 自动选择", ...REGION_NAMES, "🌐 冷门节点", "DIRECT"]),
+      proxies: uniq(["自动选择", "香港", "新加坡", "日本", "台湾", "美国", "韩国", "冷门节点", "DIRECT"]),
     },
     {
-      name: "⚡ 自动选择",
+      name: "流媒体",
+      type: "select",
+      proxies: uniq(["通用", "台湾", "香港", "日本", "新加坡", "美国", "韩国"]),
+    },
+    {
+      name: "家宽",
+      type: "select",
+      proxies: uniq(["通用", "美国", "日本", "新加坡", ...REGION_NAMES]),
+    },
+    {
+      name: "AI",
+      type: "select",
+      proxies: uniq(["家宽", "美国", "日本", "新加坡", ...NO_HK_REGIONS]),
+    },
+    {
+      name: "Telegram",
+      type: "select",
+      proxies: uniq(["通用", "新加坡", "香港", ...REGION_NAMES]),
+    },
+    {
+      name: "学术",
+      type: "select",
+      proxies: uniq(["DIRECT", "通用", ...REGION_NAMES]),
+    },
+
+    // ======= 8 个统一底层测速与长尾组 =======
+    {
+      name: "自动选择",
       type: "url-test",
       "include-all": true,
       filter: MAIN_REGION_FILTER,
       interval: 300,
       tolerance: 50,
-    },
-    {
-      name: "🎓 学术直连",
-      type: "select",
-      proxies: uniq(["DIRECT", "节点选择", ...REGION_NAMES]),
-    },
-    {
-      name: "🤖 AI服务",
-      type: "select",
-      proxies: uniq(["节点选择", "🇺🇸 美国", "🇯🇵 日本", "🇸🇬 新加坡", ...NO_HK_REGIONS]),
-    },
-    {
-      name: "🏠 家宽服务",
-      type: "select",
-      proxies: uniq(["节点选择", "🇺🇸 美国", "🇯🇵 日本", "🇸🇬 新加坡", ...REGION_NAMES]),
-    },
-    {
-      name: "🎬 国外媒体",
-      type: "select",
-      proxies: uniq(["节点选择", "🇭🇰 香港", "🏝 台湾", "🇯🇵 日本", "🇺🇸 美国", ...REGION_NAMES]),
-    },
-    {
-      name: "🍎 苹果服务",
-      type: "select",
-      proxies: uniq(["DIRECT", "节点选择", ...REGION_NAMES]),
-    },
-    {
-      name: "✈️ Telegram",
-      type: "select",
-      proxies: uniq(["节点选择", "🇸🇬 新加坡", "🇭🇰 香港", ...REGION_NAMES]),
-    },
-    {
-      name: "🛑 广告拦截",
-      type: "select",
-      proxies: ["REJECT", "DIRECT"],
-    },
-    {
-      name: "🐟 漏网之鱼",
-      type: "select",
-      proxies: uniq(["节点选择", "DIRECT", ...REGION_NAMES]),
     },
     ...REGIONS.map((r) => ({
       name: r.name,
@@ -83,7 +71,7 @@ function main(config) {
       tolerance: 50,
     })),
     {
-      name: "🌐 冷门节点",
+      name: "冷门节点",
       type: "select",
       "include-all": true,
       "exclude-filter": MAIN_REGION_FILTER,
@@ -148,18 +136,18 @@ function main(config) {
   };
   config["rules"] = [
     "RULE-SET,LAN,DIRECT,no-resolve",
-    "RULE-SET,AdBlock,🛑 广告拦截",
-    "RULE-SET,Academic,🎓 学术直连",
-    "RULE-SET,AI,🤖 AI服务",
-    "RULE-SET,Residential,🏠 家宽服务",
-    "RULE-SET,Streaming,🎬 国外媒体",
-    "RULE-SET,Apple,🍎 苹果服务",
-    "RULE-SET,Telegram,✈️ Telegram,no-resolve",
-    "RULE-SET,Proxy,节点选择",
+    "RULE-SET,AdBlock,REJECT",
+    "RULE-SET,Academic,学术",
+    "RULE-SET,AI,AI",
+    "RULE-SET,Residential,家宽",
+    "RULE-SET,Streaming,流媒体",
+    "RULE-SET,Apple,DIRECT",
+    "RULE-SET,Telegram,Telegram,no-resolve",
+    "RULE-SET,Proxy,通用",
     "RULE-SET,China,DIRECT",
     "GEOSITE,CN,DIRECT",
     "GEOIP,CN,DIRECT,no-resolve",
-    "MATCH,🐟 漏网之鱼"
+    "MATCH,通用"
   ];
   return config;
 }

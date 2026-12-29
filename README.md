@@ -13,14 +13,14 @@
 | 顺序 | 规则集 | 用途与边界 | Mihomo | Surge | Quantumult X | Loon |
 |---:|---|---|---|---|---|---|
 | 1 | `LAN` | 私网、环回、共享网段、Tailscale 直连（已剔除 `198.18.0.0/15` Fake-IP 段） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
-| 2 | `AdBlock` | 广告与追踪拦截（纯域名后缀集，编译期已自动剥离微信小程序与视频鉴权防误杀白名单） | `🛑 广告拦截` | `REJECT` | `reject` | `REJECT` |
-| 3 | `Academic` | 海外学术期刊与科研协作（在校直连认机构 IP，离校可切代理；国内高校知网归 `China`，被墙检索归 `Proxy`） | `🎓 学术直连` | `学术` | `学术` | `学术` |
-| 4 | `AI` | OpenAI / Claude / Gemini / Copilot / Cursor 等在线接口（避开香港，大体积模型仓库已剥离至 `Proxy`） | `🤖 AI服务` | `AI` | `AI` | `AI` |
-| 5 | `Residential` | PayPal / Stripe / Apple Pay 等高风控支付与需住宅固定 IP 站点 | `🏠 家宽服务` | `家宽` | `家宽` | `家宽` |
-| 6 | `Streaming` | YouTube / Netflix / Disney+ / Spotify / Apple TV+ / 巴哈姆特 / TikTok | `🎬 国外媒体` | `流媒体` | `流媒体` | `流媒体` |
-| 7 | `Apple` | Apple 通用与 iCloud 服务（排在 5/6 后，已自动剪枝 Apple Pay 与 Apple TV） | `🍎 苹果服务` | `苹果` | `direct` | `苹果` |
-| 8 | `Telegram` | Telegram 域名与官方 MTProto 直连 IP 段（带 `no-resolve` / `inserted-resource`） | `✈️ Telegram` | `Telegram` | `Telegram` | `Telegram` |
-| 9 | `Proxy` | 通用海外代理 + GitHub + HF/Ollama 模型仓库 + 开发者包管理 + Google Scholar / Sci-Hub | `节点选择` | `普通节点` | `通用` | `PROXY` |
+| 2 | `AdBlock` | 广告与追踪拦截（纯域名后缀集，编译期已自动剥离微信小程序与视频鉴权防误杀白名单） | `REJECT` | `REJECT` | `reject` | `REJECT` |
+| 3 | `Academic` | 海外学术期刊与科研协作（在校直连认机构 IP，离校可切代理；国内高校知网归 `China`，被墙检索归 `Proxy`） | `学术` | `学术` | `学术` | `学术` |
+| 4 | `AI` | OpenAI / Claude / Gemini / Copilot / Cursor 等在线接口（避开香港，大体积模型仓库已剥离至 `Proxy`） | `AI` | `AI` | `AI` | `AI` |
+| 5 | `Residential` | PayPal / Stripe / Apple Pay 等高风控支付与需住宅固定 IP 站点 | `家宽` | `家宽` | `家宽` | `家宽` |
+| 6 | `Streaming` | YouTube / Netflix / Disney+ / Spotify / Apple TV+ / 巴哈姆特 / TikTok | `流媒体` | `流媒体` | `流媒体` | `流媒体` |
+| 7 | `Apple` | Apple 通用与 iCloud 服务（排在 5/6 后，已自动剪枝 Apple Pay 与 Apple TV） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
+| 8 | `Telegram` | Telegram 域名与官方 MTProto 直连 IP 段（带 `no-resolve` / `inserted-resource`） | `Telegram` | `Telegram` | `Telegram` | `Telegram` |
+| 9 | `Proxy` | 通用海外代理 + GitHub + HF/Ollama 模型仓库 + 开发者包管理 + Google Scholar / Sci-Hub | `通用` | `通用` | `通用` | `通用` |
 | 10 | `China` | 国内全量域名（含 `.cn`、国内高校/知网、B站/微信/支付宝、国内大模型及 Steam/微软国内 CDN） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
 
 ---
