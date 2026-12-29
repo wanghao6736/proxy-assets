@@ -127,7 +127,6 @@ function main(config) {
       "+.edu.cn": ["dhcp://en0"],
       "+.lan": ["dhcp://en0"],
       "+.home.arpa": ["dhcp://en0"],
-      "+.ts.net": ["100.100.100.100"],
       "geosite:cn": ["https://doh.pub/dns-query"],
     },
     "direct-nameserver": ["https://doh.pub/dns-query"],
