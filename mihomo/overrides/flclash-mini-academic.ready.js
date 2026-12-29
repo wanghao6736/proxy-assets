@@ -112,9 +112,11 @@ function main(config) {
       domain: null,
     },
     "nameserver-policy": {
-      "+.edu.cn": ["dhcp://en0"],
-      "+.lan": ["dhcp://en0"],
-      "+.home.arpa": ["dhcp://en0"],
+      // 跨平台免配置竞速容错：macOS Wi-Fi (en0) 优先拿校园网/路由器 DHCP DNS，
+      // Windows / Linux / Android / 有线口或无 DHCP 环境自动零延迟回退至 system 与加密 DoH
+      "+.edu.cn": ["dhcp://en0", "system", "https://doh.pub/dns-query"],
+      "+.lan": ["dhcp://en0", "system"],
+      "+.home.arpa": ["dhcp://en0", "system"],
       "geosite:cn": ["https://doh.pub/dns-query"],
     },
     "direct-nameserver": ["https://doh.pub/dns-query"],

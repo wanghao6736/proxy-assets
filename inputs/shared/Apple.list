@@ -2,3 +2,7 @@
 # macOS 开发者公证上传专用 S3 桶
 DOMAIN,notary-submissions-prod.s3-accelerate.amazonaws.com
 DOMAIN,notary-submissions-prod.s3.us-west-2.amazonaws.com
+# Apple Music 音频流 CDN（归入 Apple 直连，享受国内 Akamai/网宿节点满速免代理流量）
+DOMAIN-SUFFIX,applemusic.com
+DOMAIN-SUFFIX,mzstatic.com
+DOMAIN-SUFFIX,aaplimg.com

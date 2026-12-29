@@ -206,7 +206,7 @@ class SurgeTarget:
             url = _remote_url(hosting, self.ruleset_relpath(cs.spec.name))
             policy = client.resolve_policy(cs.spec.policy)
             suffix = ",no-resolve" if cs.no_resolve else ""
-            lines.append(f"RULE-SET,{url},{policy}{suffix}")
+            lines.append(f"RULE-SET,{url},{policy}{suffix},update-interval={hosting.interval}")
 
         if client.geoip_cn:
             lines.append(f"GEOIP,CN,{client.geoip_cn},no-resolve")

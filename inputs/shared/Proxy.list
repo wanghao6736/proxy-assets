@@ -48,6 +48,10 @@ DOMAIN-SUFFIX,kaggle.com
 DOMAIN-SUFFIX,medium.com
 DOMAIN-SUFFIX,one.one.one.one
 DOMAIN-SUFFIX,singlelogin.re
+DOMAIN-SUFFIX,z-lib.gs
+DOMAIN-SUFFIX,z-lib.gd
+DOMAIN-SUFFIX,z-lib.fm
+DOMAIN-SUFFIX,z-library.sk
 DOMAIN-SUFFIX,ddgksf2013.top
 
 # Steam 游戏本体下载 CDN 交由 China 直连满速下载（商店与社区保留代理）
