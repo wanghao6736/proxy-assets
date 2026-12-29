@@ -205,6 +205,7 @@ class SurgeTarget:
         hosting: HostingSpec,
     ) -> dict[str, str]:
         lines = ["[Rule]"]
+        dns_guard_index = 1
         for cs in compiled_sets:
             if not cs.rules:
                 continue
@@ -212,7 +213,10 @@ class SurgeTarget:
             policy = client.resolve_policy(cs.spec.policy)
             suffix = ",no-resolve" if cs.no_resolve else ""
             lines.append(f"RULE-SET,{url},{policy}{suffix},update-interval={hosting.interval}")
+            if cs.spec.name == "LAN":
+                dns_guard_index = len(lines)
 
+        lines.insert(dns_guard_index, "AND,((PROTOCOL,TCP),(DEST-PORT,53)),REJECT")
         if client.geoip_cn:
             lines.append(f"GEOIP,CN,{client.geoip_cn},no-resolve")
         lines.append(f"FINAL,{client.final},dns-failed")

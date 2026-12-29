@@ -537,6 +537,22 @@ class ResourceBindingTests(unittest.TestCase):
                 config = files[f"{name}/rulesets-{name}.conf"]
                 actual = [line.split(".list", 1)[0].rsplit("/", 1)[1]
                           for line in config.splitlines() if "/rules/" in line]
+                guard = "AND,((PROTOCOL,TCP),(DEST-PORT,53)),REJECT"
+                if name == "surge":
+                    rules = config.splitlines()[1:]
+                    self.assertEqual(rules.count(guard), 1)
+                    self.assertIn("/rules/LAN.list,", rules[0])
+                    self.assertEqual(rules[1], guard)
+                    template = (Path(__file__).resolve().parents[1] / "surge" / "profile.example.conf").read_text()
+                    template_rules = template.split("[Rule]\n", 1)[1].splitlines()
+                    self.assertIn("/rules/LAN.list,", template_rules[0])
+                    self.assertEqual(template_rules[1], guard)
+                    self.assertEqual(template_rules.count(guard), 1)
+                    self.assertIn("*.edu.cn = server:system", template)
+                    self.assertIn("*.lan = server:system", template)
+                    self.assertIn("*.home.arpa = server:system", template)
+                else:
+                    self.assertNotIn(guard, config)
             with self.subTest(target=name):
                 self.assertEqual(actual, expected)
 
