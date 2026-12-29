@@ -17,18 +17,20 @@ function main(config) {
 
   const REGION_NAMES = REGIONS.map((r) => r.name);
   const NO_HK_REGIONS = REGION_NAMES.filter((n) => !n.includes("香港"));
+  const MAIN_REGION_FILTER = `(?i)${REGIONS.map((r) => r.filter.replace(/^\(\?i\)/, "")).join("|")}`;
   const uniq = (names) => [...new Set(names)];
 
   config["proxy-groups"] = [
     {
       name: "节点选择",
       type: "select",
-      proxies: uniq(["⚡ 自动选择", ...REGION_NAMES, "DIRECT"]),
+      proxies: uniq(["⚡ 自动选择", ...REGION_NAMES, "🌐 冷门节点", "DIRECT"]),
     },
     {
       name: "⚡ 自动选择",
       type: "url-test",
       "include-all": true,
+      filter: MAIN_REGION_FILTER,
       interval: 300,
       tolerance: 50,
     },
@@ -40,12 +42,12 @@ function main(config) {
     {
       name: "🤖 AI服务",
       type: "select",
-      proxies: uniq(["🇺🇸 美国", "🇯🇵 日本", "🇸🇬 新加坡", ...NO_HK_REGIONS, "节点选择"]),
+      proxies: uniq(["节点选择", "🇺🇸 美国", "🇯🇵 日本", "🇸🇬 新加坡", ...NO_HK_REGIONS]),
     },
     {
       name: "🏠 家宽服务",
       type: "select",
-      proxies: uniq(["节点选择", "🇺🇸 美国", "🇭🇰 香港", "🇯🇵 日本", ...REGION_NAMES]),
+      proxies: uniq(["节点选择", "🇺🇸 美国", "🇯🇵 日本", "🇸🇬 新加坡", ...REGION_NAMES]),
     },
     {
       name: "🎬 国外媒体",
@@ -60,7 +62,7 @@ function main(config) {
     {
       name: "✈️ Telegram",
       type: "select",
-      proxies: uniq(["🇸🇬 新加坡", "🇭🇰 香港", "节点选择", ...REGION_NAMES]),
+      proxies: uniq(["节点选择", "🇸🇬 新加坡", "🇭🇰 香港", ...REGION_NAMES]),
     },
     {
       name: "🛑 广告拦截",
@@ -80,13 +82,20 @@ function main(config) {
       interval: 300,
       tolerance: 50,
     })),
+    {
+      name: "🌐 冷门节点",
+      type: "select",
+      "include-all": true,
+      "exclude-filter": MAIN_REGION_FILTER,
+    },
   ];
 
   config["dns"] = {
     ...(config["dns"] || {}),
     enable: true,
     "prefer-h3": true,
-    "fake-ip-filter": ["+.lan", "+.local", "+.home.arpa", "+.ts.net", "+.example.com", "+.edu.cn"],
+    // 如需校内纯内网主机名（公网 DNS 无记录）直连解析，在本机覆写脚本追加 "+.<school>.edu.cn"
+    "fake-ip-filter": ["+.lan", "+.local", "+.home.arpa", "+.ts.net", "+.example.com"],
     "default-nameserver": ["223.5.5.5", "119.29.29.29"],
     nameserver: ["https://doh.pub/dns-query"],
     fallback: ["https://cloudflare-dns.com/dns-query"],
@@ -98,7 +107,8 @@ function main(config) {
       domain: null,
     },
     "nameserver-policy": {
-      "+.edu.cn": ["dhcp://en0"],
+      // 本机校内网按需启用（切勿扩大至整个 +.edu.cn，以免非校园路由器不响应 DHCPINFORM 时影响其他高校公网域名）：
+      // "+.<school>.edu.cn": ["dhcp://en0"],
       "geosite:cn": ["https://doh.pub/dns-query"],
     },
     "direct-nameserver": ["https://doh.pub/dns-query"],
@@ -130,7 +140,7 @@ function main(config) {
     "RULE-SET,Proxy,节点选择",
     "RULE-SET,China,DIRECT",
     "GEOSITE,CN,DIRECT",
-    "GEOIP,CN,DIRECT,no-resolve",
+    "GEOIP,CN,DIRECT",
     "MATCH,🐟 漏网之鱼"
   ];
   return config;

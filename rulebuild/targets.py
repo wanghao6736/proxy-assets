@@ -135,7 +135,7 @@ class MihomoTarget:
         if client.geosite_cn:
             rule_entries.append(f"GEOSITE,CN,{client.geosite_cn}")
         if client.geoip_cn:
-            rule_entries.append(f"GEOIP,CN,{client.geoip_cn},no-resolve")
+            rule_entries.append(f"GEOIP,CN,{client.geoip_cn}")
         rule_entries.append(f"MATCH,{client.final}")
 
         yaml_lines.append("")
@@ -209,7 +209,7 @@ class SurgeTarget:
             lines.append(f"RULE-SET,{url},{policy}{suffix}")
 
         if client.geoip_cn:
-            lines.append(f"GEOIP,CN,{client.geoip_cn},no-resolve")
+            lines.append(f"GEOIP,CN,{client.geoip_cn}")
         lines.append(f"FINAL,{client.final},dns-failed")
         return {"surge/rulesets-surge.conf": "\n".join(lines) + "\n"}
 
@@ -328,7 +328,7 @@ class LoonTarget:
 
         lines.extend(["", "[Rule]"])
         if client.geoip_cn:
-            lines.append(f"GEOIP,CN,{client.geoip_cn},no-resolve")
+            lines.append(f"GEOIP,CN,{client.geoip_cn}")
         lines.append(f"FINAL,{client.final}")
         return {"loon/rulesets-loon.conf": "\n".join(lines) + "\n"}
 
