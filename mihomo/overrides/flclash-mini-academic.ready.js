@@ -1,5 +1,5 @@
 /**
- * FlClash / mihomo 覆写脚本 —— 11 集统一分流（学术 / B站港澳台 / AI / 家宽 / 流媒体 / TG）
+ * FlClash / mihomo 覆写脚本 —— 10 集统一分流（学术 / AI / 家宽 / 流媒体 / TG）
  *
  * 分组名与 inputs/manifest.yaml 中 clients.mihomo.policies 严格对齐。
  * 文末 rule-providers 与 rules 段由 `rulebuild build` 生成的 dist/mihomo/rulesets-mihomo.js 同步。
@@ -36,11 +36,6 @@ function main(config) {
       name: "🎓 学术直连",
       type: "select",
       proxies: uniq(["DIRECT", "节点选择", ...REGION_NAMES]),
-    },
-    {
-      name: "📺 哔哩哔哩",
-      type: "select",
-      proxies: uniq(["DIRECT", "🇭🇰 香港", "🏝 台湾"]),
     },
     {
       name: "🤖 AI服务",
@@ -115,7 +110,6 @@ function main(config) {
     "LAN": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/LAN.list", path: "LAN.list", interval: 86400 },
     "AdBlock": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/AdBlock.list", path: "AdBlock.list", interval: 86400 },
     "Academic": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Academic.list", path: "Academic.list", interval: 86400 },
-    "BiliBili": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/BiliBili.list", path: "BiliBili.list", interval: 86400 },
     "AI": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/AI.list", path: "AI.list", interval: 86400 },
     "Residential": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Residential.list", path: "Residential.list", interval: 86400 },
     "Streaming": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/Streaming.list", path: "Streaming.list", interval: 86400 },
@@ -128,7 +122,6 @@ function main(config) {
     "RULE-SET,LAN,DIRECT,no-resolve",
     "RULE-SET,AdBlock,🛑 广告拦截",
     "RULE-SET,Academic,🎓 学术直连",
-    "RULE-SET,BiliBili,📺 哔哩哔哩",
     "RULE-SET,AI,🤖 AI服务",
     "RULE-SET,Residential,🏠 家宽服务",
     "RULE-SET,Streaming,🎬 国外媒体",

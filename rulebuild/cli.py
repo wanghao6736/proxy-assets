@@ -8,9 +8,9 @@ from pathlib import Path
 import sys
 
 from .compiler import build_manifest_json, compile_all, write_outputs
-from .fetcher import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT
+from .fetcher import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, LOCAL_PREFIX, resolve_local_source
 from .guards import GuardError, evaluate_drift
-from .parsers import RuleParseError, load_manifest, parse_patch_file
+from .parsers import RuleParseError, load_manifest, parse_patch_file, parse_source_rules
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
@@ -21,6 +21,29 @@ def _cmd_check(args: argparse.Namespace) -> int:
     known_sets = {rs.name for rs in manifest.rulesets}
     shared_dir = inputs_dir / "shared"
     clients_dir = inputs_dir / "clients"
+    domains_dir = inputs_dir / "domains"
+
+    referenced_local_paths: set[Path] = set()
+    local_rule_count = 0
+    for rs in manifest.rulesets:
+        for src in (*rs.sources, *rs.exclude_sources):
+            if src.uri.startswith(LOCAL_PREFIX):
+                local_path = resolve_local_source(inputs_dir, src.uri)
+                referenced_local_paths.add(local_path)
+                parsed, _ = parse_source_rules(
+                    local_path.read_text(encoding="utf-8"),
+                    src,
+                    strict=True,
+                    allow_kinds=rs.allow_kinds if src in rs.sources else None,
+                )
+                local_rule_count += len(parsed)
+
+    if domains_dir.is_dir():
+        for path in sorted(domains_dir.glob("*.list")):
+            if path.resolve() not in referenced_local_paths:
+                raise RuleParseError(
+                    f"{path}: orphan domain module (not referenced via local: in manifest.yaml)"
+                )
 
     patch_count = 0
     if shared_dir.is_dir():
@@ -48,7 +71,8 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
     print(
         f"✅ Checked {manifest_path}: {len(manifest.rulesets)} rulesets, "
-        f"{len(manifest.clients)} clients, {patch_count} custom patch entries valid."
+        f"{len(manifest.clients)} clients, {len(referenced_local_paths)} local modules "
+        f"({local_rule_count} rules), {patch_count} patch entries valid."
     )
     return 0
 

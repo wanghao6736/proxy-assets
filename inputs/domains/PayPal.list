@@ -1,0 +1,5 @@
+# PayPal 账户与风控静态域
+
+DOMAIN-SUFFIX,paypal.com
+DOMAIN-SUFFIX,paypalobjects.com
+DOMAIN-SUFFIX,paypal.me

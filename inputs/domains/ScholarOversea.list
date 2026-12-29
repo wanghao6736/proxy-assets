@@ -1,13 +1,4 @@
-# 高校与学术期刊文献补充（需校园网机构 IP 识别权限，默认直连，离校可一键切代理/VPN）
-
-# 国内高校与文献库
-DOMAIN-SUFFIX,edu.cn
-DOMAIN-SUFFIX,cnki.net
-DOMAIN-SUFFIX,wanfangdata.com.cn
-DOMAIN-SUFFIX,cqvip.com
-DOMAIN-SUFFIX,sslibrary.com
-DOMAIN-SUFFIX,chaoxing.com
-DOMAIN-SUFFIX,cnpereading.com
+# 国外学术期刊承载底座、顶会与科研协作补充（配合上游 category-scholar-!cn；在校直连认机构 IP，离校可一键切代理）
 
 # 协作写作与文献管理
 DOMAIN-SUFFIX,overleaf.com

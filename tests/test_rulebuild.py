@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 import tempfile
 import unittest
 
 from rulebuild.algebra import RuleIndex, apply_patches, fold_internal_rules
+from rulebuild.cli import _cmd_check
 from rulebuild.compiler import compile_all
 from rulebuild.guards import (
     GuardError,
@@ -270,6 +272,37 @@ rulesets:
             report = evaluate_drift({"surge/rules/AI.list": shrunk}, base)
             self.assertFalse(report.clean)
             self.assertIn("shrink>30%", report.files[0].flags)
+
+    def test_cli_check_validates_local_domain_modules_and_orphans(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "domains").mkdir()
+            (root / "domains" / "ScholarOversea.list").write_text(
+                "DOMAIN-SUFFIX,overleaf.com\n", encoding="utf-8"
+            )
+            (root / "manifest.yaml").write_text(
+                """
+version: 1
+hosting:
+  base_url: https://example.com/rules
+  interval: 86400
+clients:
+  surge:
+    final: Final
+    policies: {academic: Academic}
+rulesets:
+  - name: Academic
+    policy: academic
+    sources: [local:domains/ScholarOversea.list]
+""",
+                encoding="utf-8",
+            )
+            self.assertEqual(_cmd_check(argparse.Namespace(inputs_dir=root)), 0)
+
+            # Unreferenced file in domains/ must be caught as orphan
+            (root / "domains" / "Unused.list").write_text("DOMAIN,a.com\n", encoding="utf-8")
+            with self.assertRaises(RuleParseError):
+                _cmd_check(argparse.Namespace(inputs_dir=root))
 
 
 if __name__ == "__main__":

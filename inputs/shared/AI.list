@@ -6,17 +6,19 @@ DOMAIN-SUFFIX,anyrouter.top
 DOMAIN-SUFFIX,gorouter.app
 DOMAIN-SUFFIX,openrouter.ai
 
-# 模型托管、推理平台与编程助手补充
-DOMAIN-SUFFIX,huggingface.co
-DOMAIN-SUFFIX,hf.co
-DOMAIN-SUFFIX,hf.space
+# 编程助手与在线 AI 工具补充
 DOMAIN-SUFFIX,kiro.dev
 DOMAIN-SUFFIX,cursor.com
 DOMAIN-SUFFIX,cursor.sh
-DOMAIN-SUFFIX,cursor-cdn.com
 DOMAIN-SUFFIX,cursorapi.com
 DOMAIN-SUFFIX,cursorvm.com
 DOMAIN,api.jetbrains.ai
+
+# 剔除上游 category-ai-!cn 混入的非 AI 风控素材交易站（模型权重仓库已通过 domains/ModelHubs.list 统一剥离）
+!DOMAIN-SUFFIX,envato.com
+!DOMAIN-SUFFIX,envato-static.com
+!DOMAIN-SUFFIX,envatousercontent.com
+!DOMAIN-SUFFIX,themeforest.net
 
 # GitHub / Microsoft Copilot 专属端点（优先于 Proxy 中的通用 GitHub 规则）
 DOMAIN-SUFFIX,copilot.com

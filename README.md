@@ -2,11 +2,11 @@
 
 面向 **Mihomo（Clash Meta）**、**Surge**、**Quantumult X** 和 **Loon** 的统一分流规则与配置资源仓库。
 
-分流规则采用**“开源上游为主体 + 个人分层自定义补丁 → GitHub Actions 每日自动编译发布”**架构：四端共享同一套 11 个高内聚逻辑规则集，通过编译期包含折叠与跨集前置消隐保证各客户端分流结果完全一致。
+分流规则采用**“开源上游为主体 + 个人分层自定义补丁 → GitHub Actions 每日自动编译发布”**架构：四端共享同一套 10 个高内聚逻辑规则集，通过编译期包含折叠与跨集前置消隐保证各客户端分流结果完全一致。
 
 ---
 
-## 1. 统一分流规则集（11 集按优先级排序）
+## 1. 统一分流规则集（10 集按优先级排序）
 
 所有客户端共享以下匹配顺序；末尾国内 IP 兜底（`GEOIP,CN`）与最终兜底（`FINAL` / `MATCH`）直接交由各代理软件原生机制与本地策略组管理，不生成冗余文件：
 
@@ -14,15 +14,14 @@
 |---:|---|---|---|---|---|---|
 | 1 | `LAN` | 私网、环回、共享网段、Tailscale 直连（已剔除 `198.18.0.0/15` Fake-IP 段） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
 | 2 | `AdBlock` | 广告与追踪拦截（纯域名后缀集，编译期已自动剥离微信小程序与视频鉴权防误杀白名单） | `🛑 广告拦截` | `REJECT` | `reject` | `REJECT` |
-| 3 | `Academic` | 高校与学术期刊文献（在校直连认机构 IP，离校可切代理；已剥离被墙检索站） | `🎓 学术直连` | `学术` | `学术` | `学术` |
-| 4 | `BiliBili` | 哔哩哔哩鉴权与港澳台番剧入口（大陆重度视频流已剥离归入 `China` 直连省流量） | `📺 哔哩哔哩` | `哔哩哔哩` | `哔哩哔哩` | `哔哩哔哩` |
-| 5 | `AI` | OpenAI / Claude / Gemini / Copilot / Cursor 等（避开香港节点） | `🤖 AI服务` | `AI` | `AI` | `AI` |
-| 6 | `Residential` | PayPal / Stripe / Apple Pay 等高风控支付与需住宅固定 IP 站点 | `🏠 家宽服务` | `家宽` | `家宽` | `家宽` |
-| 7 | `Streaming` | YouTube / Netflix / Disney+ / Spotify / Apple TV+ / 巴哈姆特 / TikTok | `🎬 国外媒体` | `流媒体` | `流媒体` | `流媒体` |
-| 8 | `Apple` | Apple 通用与 iCloud 服务（排在 6/7 后，已自动剪枝 Apple Pay 与 Apple TV） | `🍎 苹果服务` | `苹果` | `direct` | `苹果` |
-| 9 | `Telegram` | Telegram 域名与官方 MTProto 直连 IP 段（带 `no-resolve`） | `✈️ Telegram` | `Telegram` | `通用` | `Telegram` |
-| 10 | `Proxy` | 通用海外代理 + GitHub + 开发者包管理（PyPI/npm/Docker）+ Google Scholar / Sci-Hub | `节点选择` | `普通节点` | `通用` | `PROXY` |
-| 11 | `China` | 国内全量域名（含 `.cn`、微信/支付宝、国内大模型及 Steam/微软国内下载 CDN） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
+| 3 | `Academic` | 海外学术期刊与科研协作（在校直连认机构 IP，离校可切代理；国内高校知网归 `China`，被墙检索归 `Proxy`） | `🎓 学术直连` | `学术` | `学术` | `学术` |
+| 4 | `AI` | OpenAI / Claude / Gemini / Copilot / Cursor 等在线接口（避开香港，大体积模型仓库已剥离至 `Proxy`） | `🤖 AI服务` | `AI` | `AI` | `AI` |
+| 5 | `Residential` | PayPal / Stripe / Apple Pay 等高风控支付与需住宅固定 IP 站点 | `🏠 家宽服务` | `家宽` | `家宽` | `家宽` |
+| 6 | `Streaming` | YouTube / Netflix / Disney+ / Spotify / Apple TV+ / 巴哈姆特 / TikTok | `🎬 国外媒体` | `流媒体` | `流媒体` | `流媒体` |
+| 7 | `Apple` | Apple 通用与 iCloud 服务（排在 5/6 后，已自动剪枝 Apple Pay 与 Apple TV） | `🍎 苹果服务` | `苹果` | `direct` | `苹果` |
+| 8 | `Telegram` | Telegram 域名与官方 MTProto 直连 IP 段（带 `no-resolve` / `inserted-resource`） | `✈️ Telegram` | `Telegram` | `Telegram` | `Telegram` |
+| 9 | `Proxy` | 通用海外代理 + GitHub + HF/Ollama 模型仓库 + 开发者包管理 + Google Scholar / Sci-Hub | `节点选择` | `普通节点` | `通用` | `PROXY` |
+| 10 | `China` | 国内全量域名（含 `.cn`、国内高校/知网、B站/微信/支付宝、国内大模型及 Steam/微软国内 CDN） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
 
 ---
 
@@ -31,7 +30,8 @@
 ```text
 inputs/
   manifest.yaml          # 唯一总控清单：上游规则源列表、逻辑规则集定义、四端策略组映射
-  shared/*.list          # 跨四端共享的个人自定义补丁（改一处四端生效）
+  domains/*.list         # 按细分业务领域维护的高内聚域名模块（ScholarOversea / ScholarCN / BiliBili / PayPal / ModelHubs 等）
+  shared/*.list          # 跨四端共享的产物级自定义补丁（改一处四端生效）
   clients/<target>/*.list # 特定客户端独立微调补丁（如 quantumult-x/LAN.list）
 rulebuild/               # 通用规则编译器（强类型 RuleIR、多格式适配、包含消隐、四端渲染与安全门禁）
 tests/                   # 编译器与安全门禁单元测试

@@ -1,0 +1,12 @@
+# 开源模型权重仓库、本地推理镜像与客户端更新包（无需家宽、不锁香港，剥离自 AI 并归入 Proxy 跑满高速带宽）
+
+DOMAIN-SUFFIX,huggingface.co
+DOMAIN-SUFFIX,hf.co
+DOMAIN-SUFFIX,hf.space
+DOMAIN-SUFFIX,ollama.com
+DOMAIN-SUFFIX,ollama.ai
+DOMAIN-SUFFIX,lmstudio.ai
+DOMAIN-SUFFIX,comfy.org
+DOMAIN-SUFFIX,comfyci.org
+DOMAIN-SUFFIX,comfyregistry.org
+DOMAIN-SUFFIX,cursor-cdn.com

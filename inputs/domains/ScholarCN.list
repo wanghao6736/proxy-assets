@@ -1,0 +1,10 @@
+# 国内高校教育网与中文文献数据库（恒定归入 China 直连，防止离校切换海外学术代理时误伤校内服务与知网）
+
+DOMAIN-SUFFIX,edu.cn
+DOMAIN-SUFFIX,ac.cn
+DOMAIN-SUFFIX,cnki.net
+DOMAIN-SUFFIX,wanfangdata.com.cn
+DOMAIN-SUFFIX,cqvip.com
+DOMAIN-SUFFIX,sslibrary.com
+DOMAIN-SUFFIX,chaoxing.com
+DOMAIN-SUFFIX,cnpereading.com

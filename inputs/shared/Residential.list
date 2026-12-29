@@ -1,32 +1,4 @@
-# 家宽与高风控境外支付补充（配合 MetaCubeX paypal + stripe 上游）
-
-DOMAIN-SUFFIX,paypal.com
-DOMAIN-SUFFIX,paypalobjects.com
-DOMAIN-SUFFIX,paypal.me
-DOMAIN-SUFFIX,stripe.com
-DOMAIN-SUFFIX,stripe.network
-DOMAIN-SUFFIX,stripeassets.com
-DOMAIN-SUFFIX,stripecdn.com
-DOMAIN-SUFFIX,stripepayments.com
-DOMAIN-SUFFIX,stripe.global
-DOMAIN-SUFFIX,stripe.events
-DOMAIN-SUFFIX,link.com
-
-# 其他常用境外收单与结账风控网关
-DOMAIN-SUFFIX,braintreegateway.com
-DOMAIN-SUFFIX,braintree-api.com
-DOMAIN-SUFFIX,braintreepayments.com
-DOMAIN-SUFFIX,braintreepaymentsassets.com
-DOMAIN-SUFFIX,adyen.com
-DOMAIN-SUFFIX,adyenpayments.com
-DOMAIN-SUFFIX,checkout.com
-DOMAIN-SUFFIX,paddle.com
-DOMAIN-SUFFIX,paddle.net
-DOMAIN,pay.google.com
-DOMAIN,payments.google.com
-DOMAIN,pay.amazon.com
-DOMAIN,payments-jp.amazon.com
-DOMAIN,apple-pay-gateway.apple.com
+# 家宽专属个人自定义补充（PayPal 与收单网关已拆分至 inputs/domains/PayPal.list 与 PaymentGateways.list）
 
 # 需固定住宅出口的个人常用站点
 DOMAIN-SUFFIX,tktn.be

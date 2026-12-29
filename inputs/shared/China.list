@@ -15,7 +15,7 @@ DOMAIN-SUFFIX,doubao.com
 DOMAIN-SUFFIX,doubaoapps.com
 DOMAIN-SUFFIX,doubaocdn.com
 
-# 微信与 B 站大陆大流量媒体承载域
+# 微信直连核心域（国内高校与 B 站已分别模块化至 inputs/domains/ScholarCN.list 与 BiliBili.list）
 DOMAIN-SUFFIX,wechat.com
 DOMAIN-SUFFIX,weixin.com
 DOMAIN-SUFFIX,weixin.qq.com
@@ -23,12 +23,6 @@ DOMAIN-SUFFIX,wxs.qq.com
 DOMAIN-SUFFIX,servicewechat.com
 DOMAIN-SUFFIX,qpic.cn
 DOMAIN-SUFFIX,qlogo.cn
-DOMAIN-SUFFIX,bilivideo.com
-DOMAIN-SUFFIX,bilivideo.cn
-DOMAIN-SUFFIX,bilivideo.net
-DOMAIN-SUFFIX,hdslb.com
-DOMAIN-SUFFIX,biliimg.com
-DOMAIN-SUFFIX,acgvideo.com
 DOMAIN-SUFFIX,umiwi.com
 
 # Steam 游戏本体国内高速下载 CDN
