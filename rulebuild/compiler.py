@@ -17,7 +17,7 @@ from .algebra import (
     subtract_rules,
 )
 from .fetcher import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, fetch_all_sources
-from .guards import audit_qx_specificity_parity, check_broad_poison, check_privacy
+from .guards import GuardError, audit_qx_specificity_parity, check_broad_poison, check_privacy
 from .models import (
     BuildResult,
     CompiledRuleset,
@@ -55,8 +55,8 @@ def _precompile_upstream(
     spec: RulesetSpec,
     fetched: dict[str, str],
     skipped_totals: dict[str, int],
-) -> tuple[list[RuleIR], int, int, int]:
-    """Ingest, subtract ``exclude_sources``, poison-check, and fold upstream rules once."""
+) -> tuple[list[RuleIR], int, int]:
+    """Ingest, deduplicate, subtract exclusions, and poison-check upstream rules once."""
     included_groups: list[RuleIR] = []
     for src in spec.sources:
         body = fetched.get(src.uri)
@@ -74,6 +74,8 @@ def _precompile_upstream(
         included_groups.extend(rules)
 
     raw_count = len(included_groups)
+    if spec.sources and not included_groups:
+        raise GuardError(f"[{spec.name}] Upstream sources produced no accepted rules")
     deduped = dedup_preserve_order(included_groups)
 
     excluded_rules: list[RuleIR] = []
@@ -87,12 +89,7 @@ def _precompile_upstream(
     after_sub, excluded_count = subtract_rules(deduped, excluded_rules)
     check_broad_poison(spec.name, after_sub)
 
-    if spec.fold_internal:
-        folded, folded_count = fold_internal_rules(after_sub)
-    else:
-        folded, folded_count = after_sub, 0
-
-    return folded, raw_count, excluded_count, folded_count
+    return after_sub, raw_count, excluded_count
 
 
 def compile_all(
@@ -148,14 +145,24 @@ def compile_all(
         joined = ", ".join(failed_urls)
         raise RuntimeError(f"Failed to fetch {len(failed_urls)} upstream source(s): {joined}")
 
-    # 2. Pre-parse and fold upstream sources once per logical ruleset
+    # 2. Pre-parse upstream sources once, preserving rules needed by later patches
     skipped_upstream: dict[str, int] = {}
-    upstream_cache: dict[str, tuple[list[RuleIR], int, int, int]] = {}
+    upstream_cache: dict[str, tuple[list[RuleIR], int, int]] = {}
     shared_patches: dict[str, list[PatchEntry]] = {}
+    client_patches: dict[str, dict[str, list[PatchEntry]]] = {}
 
     for rs in manifest.rulesets:
         upstream_cache[rs.name] = _precompile_upstream(rs, fetched, skipped_upstream)
         shared_patches[rs.name] = parse_patch_file(inputs_dir / "shared" / f"{rs.name}.list")
+        client_patches[rs.name] = {
+            name: parse_patch_file(inputs_dir / "clients" / name / f"{rs.name}.list")
+            for name in manifest.clients
+        }
+        if not rs.sources and not any(
+            apply_patches([], [*shared_patches[rs.name], *patches])[0]
+            for patches in client_patches[rs.name].values()
+        ):
+            raise GuardError(f"[{rs.name}] Ruleset has no sources or effective patch rules")
 
     # 3. Compile per target: apply shared + client patches -> capability filter -> ordered pruning
     artifacts_by_target: dict[str, TargetArtifacts] = {}
@@ -168,15 +175,15 @@ def compile_all(
         prior_rules: list[RuleIR] = []
 
         for rs in manifest.rulesets:
-            base_rules, raw_count, excluded_count, folded_count = upstream_cache[rs.name]
-            client_patch = parse_patch_file(
-                inputs_dir / "clients" / t_name / f"{rs.name}.list"
-            )
+            base_rules, raw_count, excluded_count = upstream_cache[rs.name]
+            client_patch = client_patches[rs.name][t_name]
             combined_patches = [*shared_patches[rs.name], *client_patch]
             patched, pinned_keys, added_cnt, removed_cnt = apply_patches(
                 base_rules,
                 combined_patches,
             )
+            if not patched and (rs.sources or combined_patches):
+                raise GuardError(f"[{t_name}/{rs.name}] Ruleset is empty after source exclusions and patches")
 
             if rs.allow_kinds is not None:
                 disallowed = [r for r in patched if r.key() in pinned_keys and r.kind not in rs.allow_kinds]
@@ -189,10 +196,10 @@ def compile_all(
 
             check_broad_poison(f"{t_name}/{rs.name}", patched)
 
-            # Re-fold after patches while preserving explicitly pinned rules
-            if rs.fold_internal and combined_patches:
-                patched, extra_folded = fold_internal_rules(patched, pinned_keys=pinned_keys)
-                folded_count += extra_folded
+            # Fold only after patches so exact removals cannot lose nested upstream rules.
+            folded_count = 0
+            if rs.fold_internal:
+                patched, folded_count = fold_internal_rules(patched, pinned_keys=pinned_keys)
 
             # Filter by target capability matrix (e.g. omit PROCESS-NAME on mobile)
             supported = [r for r in patched if r.kind in renderer.supported_kinds]
@@ -240,6 +247,8 @@ def compile_all(
 
         target_files: dict[str, str] = {}
         for cs in compiled_list:
+            if not cs.rules:
+                continue
             rel = renderer.ruleset_relpath(cs.spec.name)
             body = renderer.render_ruleset(cs, client_spec)
             check_privacy(rel, body)

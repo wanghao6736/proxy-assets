@@ -7,6 +7,10 @@ on:
       - "inputs/**"
       - "rulebuild/**"
       - "tests/**"
+      - "mihomo/overrides/**"
+      - "surge/profile.example.conf"
+      - "quantumult-x/profile/QuantumultX.conf"
+      - "loon/profile.example.conf"
       - "pyproject.toml"
       - ".github/workflows/build-rules.yml"
   pull_request:
@@ -15,6 +19,10 @@ on:
       - "inputs/**"
       - "rulebuild/**"
       - "tests/**"
+      - "mihomo/overrides/**"
+      - "surge/profile.example.conf"
+      - "quantumult-x/profile/QuantumultX.conf"
+      - "loon/profile.example.conf"
       - "pyproject.toml"
       - ".github/workflows/build-rules.yml"
   schedule:
@@ -51,6 +59,11 @@ jobs:
       - name: Install rulebuild
         run: python -m pip install --upgrade pip && python -m pip install -e .
 
+      - name: Set up Node.js for client template tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Run unit tests and offline input validation
         run: |
           python -m unittest discover -s tests -v
@@ -58,11 +71,17 @@ jobs:
 
       - name: Fetch existing rules branch baseline (if present)
         run: |
-          if git ls-remote --exit-code --heads origin rules >/dev/null 2>&1; then
+          if git ls-remote --exit-code --heads origin rules >/dev/null; then
             git fetch --depth=1 origin rules
             git worktree add _baseline FETCH_HEAD
           else
-            echo "No existing 'rules' branch yet; initial bootstrap build."
+            STATUS=$?
+            if [ "$STATUS" -eq 2 ]; then
+              echo "No existing 'rules' branch yet; initial bootstrap build."
+            else
+              echo "::error::Unable to query the rules branch baseline (git exited $STATUS)."
+              exit "$STATUS"
+            fi
           fi
 
       - name: Compile four-client rulesets and evaluate stability
@@ -94,11 +113,14 @@ jobs:
           fi
 
           if [ "$STATUS" -eq 2 ]; then
-            echo "::error::Upstream ruleset drift exceeded safety thresholds (>30% shrink, >40% growth, or >25% churn). Inspect the Job Summary table and re-run with force_publish=true if expected."
+            echo "::error::Upstream ruleset drift exceeded safety thresholds (deleted artifact, >30% shrink, >40% growth, or >25% churn). Inspect the Job Summary table and re-run with force_publish=true if expected."
             exit 2
           elif [ "$STATUS" -ne 0 ]; then
             exit "$STATUS"
           fi
+
+      - name: Check client template synchronization
+        run: rulebuild sync-templates --artifacts-dir dist --repo-dir . --check
 
       - name: Publish single-commit snapshot to orphan 'rules' branch
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -116,7 +138,7 @@ jobs:
               fi
             done
             if [ "$CHANGED" -eq 0 ]; then
-              for f in $(cd _baseline && find . -type f ! -path './.git/*' ! -name 'MANIFEST.json' | sed 's|^\./||'); do
+              for f in $(cd _baseline && find . -type f ! -path './.git' ! -path './.git/*' ! -name 'MANIFEST.json' | sed 's|^\./||'); do
                 if [ ! -f "dist/$f" ]; then
                   CHANGED=1
                   break

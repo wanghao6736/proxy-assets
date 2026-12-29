@@ -2,7 +2,7 @@
  * FlClash / mihomo 覆写脚本 —— 10 集统一分流（学术 / AI / 家宽 / 流媒体 / TG）
  *
  * 14 个策略组（6 业务组 + 8 底层组）与 Surge / Quantumult X / Loon / inputs/manifest.yaml 100% 对齐。
- * 文末 rule-providers 与 rules 段由 `rulebuild build` 生成的 dist/mihomo/rulesets-mihomo.js 同步。
+ * 文末绑定段由 `rulebuild sync-templates` 从四端构建产物同步，CI 检查是否一致。
  */
 
 // 可选：填入独立的家宽/纯净专线订阅 URL（原生支持 Clash YAML 或 VLESS/VMess/SS/Trojan Base64 通用订阅）。
@@ -13,9 +13,10 @@ const HOME_SUB_URL = "";
 function main(config) {
   const INFO_FILTER_BODY = "剩余|流量|到期|续费|应急|官网|套餐|重置|网址|失联";
   const INFO_FILTER = `(?i)${INFO_FILTER_BODY}`;
-  const INFO_RE = new RegExp(INFO_FILTER_BODY, "i");
   const RESIDENTIAL_RE = /家宽|住宅|原生|\bisp\b|residential/i;
   const HK_FILTER_BODY = "🇭🇰|香港|港|(?<![a-z])hk(?![a-z])|hong[ ]?kong";
+  const HOME_EXCLUDE_BODY = `${HK_FILTER_BODY}|福利|体验|试用|${INFO_FILTER_BODY}`;
+  const HOME_EXCLUDE_RE = new RegExp(HOME_EXCLUDE_BODY, "i");
 
   const REGIONS = [
     { name: "香港", filter: `(?i)${HK_FILTER_BODY}` },
@@ -53,7 +54,7 @@ function main(config) {
 
   const inlineHomeNodes = (config["proxies"] || [])
     .map((p) => p && p.name)
-    .filter((n) => typeof n === "string" && RESIDENTIAL_RE.test(n) && !INFO_RE.test(n));
+    .filter((n) => typeof n === "string" && RESIDENTIAL_RE.test(n) && !HOME_EXCLUDE_RE.test(n));
 
   const hasDedicatedHome = Boolean(homeUrl) || inlineHomeNodes.length > 0;
   const homeGroup = homeUrl
@@ -62,7 +63,7 @@ function main(config) {
         type: "select",
         use: ["Home"],
         // 排除家宽订阅中附带的香港节点、福利试用节点及流量提示信息，确保 AI/支付出口纯净
-        "exclude-filter": `(?i)${HK_FILTER_BODY}|福利|体验|试用|${INFO_FILTER_BODY}`,
+        "exclude-filter": `(?i)${HOME_EXCLUDE_BODY}`,
       }
     : inlineHomeNodes.length > 0
       ? {
@@ -179,6 +180,7 @@ function main(config) {
     "proxy-server-nameserver": ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"],
   };
 
+  // BEGIN RULEBUILD BINDINGS
   config["rule-providers"] = {
     "LAN": { type: "http", behavior: "classical", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/classical/LAN.list", path: "classical/LAN.list", interval: 86400 },
     "AdBlock": { type: "http", behavior: "domain", format: "text", url: "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/mihomo/rules/domain/AdBlock.list", path: "domain/AdBlock.list", interval: 86400 },
@@ -205,5 +207,6 @@ function main(config) {
     "GEOIP,CN,DIRECT,no-resolve",
     "MATCH,通用"
   ];
+  // END RULEBUILD BINDINGS
   return config;
 }

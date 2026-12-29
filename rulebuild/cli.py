@@ -1,4 +1,4 @@
-"""CLI entrypoints for ``rulebuild`` (`check` and `build`)."""
+"""CLI entrypoints for input checks, builds, and client template synchronization."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from .compiler import build_manifest_json, compile_all, write_outputs
 from .fetcher import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, LOCAL_PREFIX, resolve_local_source
 from .guards import GuardError, evaluate_drift
 from .parsers import RuleParseError, load_manifest, parse_patch_file, parse_source_rules
+from .templates import sync_templates
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
@@ -197,6 +198,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     p_build.add_argument("--concurrency", type=int, default=DEFAULT_CONCURRENCY)
 
+    p_sync = sub.add_parser("sync-templates", help="Sync client template bindings from a four-target build")
+    p_sync.add_argument("--artifacts-dir", type=Path, default=Path("dist"))
+    p_sync.add_argument("--repo-dir", type=Path, default=Path("."))
+    p_sync.add_argument("--check", action="store_true", help="Fail on template drift without changing files")
+
     return parser
 
 
@@ -206,6 +212,11 @@ def main(argv: list[str] | None = None) -> None:
     try:
         if args.command == "check":
             code = _cmd_check(args)
+        elif args.command == "sync-templates":
+            updated = sync_templates(args.repo_dir, args.artifacts_dir, check=args.check)
+            print("✅ Client template bindings match the build." if not updated
+                  else f"✅ Updated {len(updated)} client templates.")
+            code = 0
         else:
             code = _cmd_build(args)
     except (RuleParseError, GuardError, ValueError, RuntimeError) as exc:

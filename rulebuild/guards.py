@@ -182,11 +182,15 @@ def evaluate_drift(
     file_reports: list[FileDrift] = []
     any_flagged = bool(degraded)
 
-    for relpath in sorted(new_files):
-        if not relpath.endswith(".list"):
-            continue
+    old_paths = {
+        path.relative_to(baseline_dir).as_posix()
+        for path in baseline_dir.rglob("*.list")
+        if path.is_file()
+    }
+    new_paths = {relpath for relpath in new_files if relpath.endswith(".list")}
+    for relpath in sorted(old_paths | new_paths):
         old_path = baseline_dir / relpath
-        new_set = set(new_files[relpath].splitlines())
+        new_set = set(new_files.get(relpath, "").splitlines())
         if not old_path.is_file():
             file_reports.append(
                 FileDrift(
@@ -202,7 +206,7 @@ def evaluate_drift(
         old_set = set(old_path.read_text(encoding="utf-8").splitlines())
         added = len(new_set - old_set)
         removed = len(old_set - new_set)
-        flags: list[str] = []
+        flags: list[str] = [] if relpath in new_files else ["deleted"]
 
         if old_set:
             if 10 * len(new_set) < 7 * len(old_set):

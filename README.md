@@ -46,14 +46,18 @@ icons/                   # 跨客户端共用图标
 mihomo/ surge/ quantumult-x/ loon/  # 客户端配置模板、脚本、重写与插件
 ```
 
-### 日常修改指南（无需本地运行，Push 后 GitHub Actions 自动发布）
+### 日常修改指南
 - **增减上游规则仓库/链接**：直接编辑 `inputs/manifest.yaml` 对应规则集的 `sources` 或 `exclude_sources`。
 - **增减个人自定义规则**：编辑 `inputs/shared/<Name>.list`（四端通用）或 `inputs/clients/<client>/<Name>.list`（单端专属），支持三种通用语法：
   - `DOMAIN-SUFFIX,example.com`（或 `+...`）：追加规则；
   - `-DOMAIN,ad.example.com`：精确剔除上游某条规则；
   - `!DOMAIN-SUFFIX,wxs.qq.com`：子树剔除（移除该规则及所有被其包含的子域或子网段）。
+- 精确删除先于包含折叠执行，因此删除父规则不会连带丢失上游已有的子规则。能力过滤或跨集消隐后为空的集合不生成对应客户端文件，报告仍保留统计；上游未提供有效规则、排除或补丁意外清空集合则阻断构建。仅供某端使用的集合可省略 `sources`，通过该端补丁定义。
+- 普通规则内容更新通过 CI 后自动发布；新增/删除规则集、调整策略映射、更新地址或改变 Mihomo 规则格式时，需要同步四端模板的生成段。`BEGIN/END RULEBUILD BINDINGS` 标记之间由编译产物管理，订阅、DNS 和策略组定义继续分别维护，QX 的显示标签和图标会保留。
 
 ### 本地校验与构建命令
+需要 Python 3.11+、已安装的项目依赖（`python3 -m pip install -e .`），以及用于客户端脚本回归测试的 Node.js 22。
+
 ```bash
 # 离线校验 manifest 与全部自定义补丁语法（毫秒级）
 python3 -m rulebuild check --inputs-dir inputs
@@ -63,7 +67,13 @@ python3 -m unittest discover -s tests -v
 
 # 拉取实时上游并编译四端产物到 dist/
 python3 -m rulebuild build --inputs-dir inputs --out-dir dist --report-md dist/report.md
+
+# 从本次完整四端构建同步仓库模板，再检查同步结果
+python3 -m rulebuild sync-templates --artifacts-dir dist --repo-dir .
+python3 -m rulebuild sync-templates --artifacts-dir dist --repo-dir . --check
 ```
+
+同步前会验证 `MANIFEST.json` 中的四端绑定文件及其摘要，拒绝单端构建留下的旧文件。`--check` 只检查、不写文件；CI 在发布前执行同一检查，模板未同步时停止发布。同步后需提交模板变更；本机已导入的配置仍需自行更新。
 
 ---
 
@@ -71,7 +81,7 @@ python3 -m rulebuild build --inputs-dir inputs --out-dir dist --report-md dist/r
 
 GitHub Actions 每日北京时间 `07:00` 及 `inputs/` 变更推送后，会将最新编译通过安全与稳定性门禁的四端规则和配套绑定片段发布到独立的 **`rules` 分支**（保持 `main` 分支轻量无历史体积膨胀）：
 
-存在上一版产物时，定时、推送和手动构建均执行变化幅度门禁；仅手动明确设置 `force_publish=true` 可跳过该门禁。首次构建没有基线，只执行语法、安全及一致性检查。
+存在上一版产物时，定时、推送和手动构建均执行变化幅度门禁，删除整个规则文件也会要求复核；仅手动明确设置 `force_publish=true` 可跳过该门禁。只有确认 `rules` 分支不存在时才按首次构建处理，查询或拉取基线失败会中止。模板同步检查始终执行。
 
 - **Mihomo / FlClash**：使用 [flclash-mini-academic.ready.js](mihomo/overrides/flclash-mini-academic.ready.js)，或直接参考 `rules` 分支下的 `mihomo/rulesets-mihomo.yaml`（纯域名集已自动优化为 `behavior: domain`）。
 - **Surge**：结合 [profile.example.conf](surge/profile.example.conf) 引用 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/surge/rulesets-surge.conf`。
