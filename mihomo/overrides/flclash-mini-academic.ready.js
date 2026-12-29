@@ -15,9 +15,10 @@ function main(config) {
   const INFO_FILTER = `(?i)${INFO_FILTER_BODY}`;
   const INFO_RE = new RegExp(INFO_FILTER_BODY, "i");
   const RESIDENTIAL_RE = /家宽|住宅|原生|\bisp\b|residential/i;
+  const HK_FILTER_BODY = "🇭🇰|香港|港|(?<![a-z])hk(?![a-z])|hong[ ]?kong";
 
   const REGIONS = [
-    { name: "香港", filter: "(?i)🇭🇰|香港|港|(?<![a-z])hk(?![a-z])|hong[ ]?kong" },
+    { name: "香港", filter: `(?i)${HK_FILTER_BODY}` },
     { name: "台湾", filter: "(?i)🇹🇼|台湾|台灣|台北|(?<![a-z])tw(?![a-z])|taiwan" },
     { name: "新加坡", filter: "(?i)🇸🇬|新加坡|狮城|獅城|(?<![a-z])sg(?![a-z])|singapore" },
     { name: "日本", filter: "(?i)🇯🇵|日本|川日|东京|東京|大阪|(?<![a-z])jp(?![a-z])|japan" },
@@ -60,6 +61,8 @@ function main(config) {
         name: "家宽",
         type: "select",
         use: ["Home"],
+        // 排除家宽订阅中附带的香港节点、福利试用节点及流量提示信息，确保 AI/支付出口纯净
+        "exclude-filter": `(?i)${HK_FILTER_BODY}|福利|体验|试用|${INFO_FILTER_BODY}`,
       }
     : inlineHomeNodes.length > 0
       ? {
