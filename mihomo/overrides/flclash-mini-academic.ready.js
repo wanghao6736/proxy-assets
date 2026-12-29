@@ -94,8 +94,7 @@ function main(config) {
     ...(config["dns"] || {}),
     enable: true,
     "prefer-h3": true,
-    // 如需校内纯内网主机名（公网 DNS 无记录）直连解析，在本机覆写脚本追加 "+.<school>.edu.cn"
-    "fake-ip-filter": ["+.lan", "+.local", "+.home.arpa", "+.ts.net", "+.example.com"],
+    "fake-ip-filter": ["+.lan", "+.local", "+.home.arpa", "+.ts.net", "+.example.com", "+.edu.cn"],
     "default-nameserver": ["223.5.5.5", "119.29.29.29"],
     nameserver: ["https://doh.pub/dns-query"],
     fallback: ["https://cloudflare-dns.com/dns-query"],
@@ -107,8 +106,7 @@ function main(config) {
       domain: null,
     },
     "nameserver-policy": {
-      // 本机校内网按需启用（切勿扩大至整个 +.edu.cn，以免非校园路由器不响应 DHCPINFORM 时影响其他高校公网域名）：
-      // "+.<school>.edu.cn": ["dhcp://en0"],
+      "+.edu.cn": ["dhcp://en0"],
       "geosite:cn": ["https://doh.pub/dns-query"],
     },
     "direct-nameserver": ["https://doh.pub/dns-query"],
@@ -140,7 +138,7 @@ function main(config) {
     "RULE-SET,Proxy,节点选择",
     "RULE-SET,China,DIRECT",
     "GEOSITE,CN,DIRECT",
-    "GEOIP,CN,DIRECT",
+    "GEOIP,CN,DIRECT,no-resolve",
     "MATCH,🐟 漏网之鱼"
   ];
   return config;
