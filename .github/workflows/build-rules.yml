@@ -79,7 +79,7 @@ jobs:
           )
           if [ -d "_baseline" ]; then
             ARGS+=(--baseline-dir _baseline)
-            if [ "${{ github.event_name }}" = "schedule" ] && [ "$FORCE_PUBLISH" != "1" ]; then
+            if [ "$FORCE_PUBLISH" != "1" ]; then
               ARGS+=(--fail-on-drift)
             fi
           fi
@@ -116,7 +116,7 @@ jobs:
               fi
             done
             if [ "$CHANGED" -eq 0 ]; then
-              for f in $(cd _baseline && find . -maxdepth 3 -type f ! -path './.git/*' ! -name 'MANIFEST.json' | sed 's|^\./||'); do
+              for f in $(cd _baseline && find . -type f ! -path './.git/*' ! -name 'MANIFEST.json' | sed 's|^\./||'); do
                 if [ ! -f "dist/$f" ]; then
                   CHANGED=1
                   break

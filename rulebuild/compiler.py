@@ -277,7 +277,8 @@ def build_manifest_json(
     for t_name, bundle in sorted(result.artifacts.items()):
         list_count = sum(1 for rel in bundle.files if rel.endswith(".list"))
         binding_count = len(bundle.files) - list_count
-        counts[f"{t_name}_rulesets"] = list_count
+        counts[f"{t_name}_rulesets"] = len(bundle.stats)
+        counts[f"{t_name}_rule_files"] = list_count
         counts[f"{t_name}_bindings"] = binding_count
         for rel, content in sorted(bundle.files.items()):
             data = content.encode("utf-8")

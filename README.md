@@ -2,7 +2,9 @@
 
 面向 **Mihomo（Clash Meta）**、**Surge**、**Quantumult X** 和 **Loon** 的统一分流规则与配置资源仓库。
 
-分流规则采用**“开源上游为主体 + 个人分层自定义补丁 → GitHub Actions 每日自动编译发布”**架构：四端共享同一套 10 个高内聚逻辑规则集，通过编译期包含折叠与跨集前置消隐保证各客户端分流结果完全一致。
+分流规则采用**“开源上游为主体 + 个人分层自定义补丁 → GitHub Actions 每日自动编译发布”**架构：四端共享同一套 10 个高内聚逻辑规则集，通过编译期包含折叠与跨集前置消隐统一业务分类与策略绑定。客户端加载顺序、IP/DNS 机制、本地覆盖和实际策略选择仍需分别验证。
+
+本仓库维护通用规则、策略体系与客户端适配，不承担针对单个订阅的节点清洗。FlClash 的主订阅＋家宽订阅设计是有意保留的客户端适配；四端统一业务语义，不要求订阅接入方式完全相同。
 
 ---
 
@@ -65,7 +67,11 @@ python3 -m rulebuild build --inputs-dir inputs --out-dir dist --report-md dist/r
 
 GitHub Actions 每日北京时间 `07:00` 及 `inputs/` 变更推送后，会将最新编译通过安全与稳定性门禁的四端规则和配套绑定片段发布到独立的 **`rules` 分支**（保持 `main` 分支轻量无历史体积膨胀）：
 
+存在上一版产物时，定时、推送和手动构建均执行变化幅度门禁；仅手动明确设置 `force_publish=true` 可跳过该门禁。首次构建没有基线，只执行语法、安全及一致性检查。
+
 - **Mihomo / FlClash**：使用 [flclash-mini-academic.ready.js](mihomo/overrides/flclash-mini-academic.ready.js)，或直接参考 `rules` 分支下的 `mihomo/rulesets-mihomo.yaml`（纯域名集已自动优化为 `behavior: domain`）。
 - **Surge**：结合 [profile.example.conf](surge/profile.example.conf) 引用 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/surge/rulesets-surge.conf`。
 - **Quantumult X**：结合 [QuantumultX.conf](quantumult-x/profile/QuantumultX.conf) 或复制 `rules` 分支下的 `quantumult-x/rulesets-quantumult-x.conf` 到 `[filter_remote]` 与 `[filter_local]`（原生三列格式，`opt-parser=false`）。
 - **Loon**：结合 [loon/profile.example.conf](loon/profile.example.conf) 或复制 `rules` 分支下的 `loon/rulesets-loon.conf` 到 `[Remote Rule]` 与 `[Rule]`。
+
+静态构建通过不代表设备已加载最新规则，也不构成“无 DNS 泄漏”保证。实机验收应检查缓存格式与版本、代表性业务规则命中、策略最终出口，以及 DNS 是否按预期接管和加密；校园/局域网系统 DNS 等明确例外、IPv6 和网络切换需单独记录。规则订阅更新不会自动同步完整 profile 的 DNS 与策略配置。

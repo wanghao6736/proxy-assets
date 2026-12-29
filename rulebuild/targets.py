@@ -103,13 +103,17 @@ class MihomoTarget:
         yaml_lines = ["rule-providers:"]
         rule_entries: list[str] = []
         js_providers: dict[str, dict[str, object]] = {}
+        format_files: dict[str, str] = {}
 
         for cs in compiled_sets:
             if not cs.rules:
                 continue
             name = cs.spec.name
             behavior = _infer_mihomo_behavior(cs.rules)
-            url = _remote_url(hosting, self.ruleset_relpath(name))
+            # A format change must not reuse a cached body of another behavior.
+            relpath = f"mihomo/rules/{behavior}/{name}.list"
+            url = _remote_url(hosting, relpath)
+            format_files[relpath] = self.render_ruleset(cs, client)
             policy = client.resolve_policy(cs.spec.policy)
 
             yaml_lines.extend([
@@ -117,7 +121,7 @@ class MihomoTarget:
                 "    type: http",
                 f"    behavior: {behavior}",
                 "    format: text",
-                f"    path: ./ruleset/{name}.list",
+                f"    path: ./ruleset/{behavior}/{name}.list",
                 f"    url: {url}",
                 f"    interval: {hosting.interval}",
             ])
@@ -126,7 +130,7 @@ class MihomoTarget:
                 "behavior": behavior,
                 "format": "text",
                 "url": url,
-                "path": f"{name}.list",
+                "path": f"{behavior}/{name}.list",
                 "interval": hosting.interval,
             }
             suffix = ",no-resolve" if cs.no_resolve else ""
@@ -159,6 +163,7 @@ class MihomoTarget:
         js_lines.append("  ];")
 
         return {
+            **format_files,
             "mihomo/rulesets-mihomo.yaml": "\n".join(yaml_lines) + "\n",
             "mihomo/rulesets-mihomo.js": "\n".join(js_lines) + "\n",
         }
@@ -260,7 +265,7 @@ class QuantumultXTarget:
         hosting: HostingSpec,
     ) -> dict[str, str]:
         lines = ["[filter_remote]"]
-        for idx, cs in enumerate(compiled_sets):
+        for cs in compiled_sets:
             if not cs.rules:
                 continue
             url = _remote_url(hosting, self.ruleset_relpath(cs.spec.name))
@@ -272,16 +277,23 @@ class QuantumultXTarget:
                 f"update-interval={hosting.interval}, opt-parser=false, enabled=true"
             )
 
+        fallback_path = "quantumult-x/fallback-domain.list"
         lines.extend([
+            # Keep the catch-all after ordinary remote rules and local overrides,
+            # including when Quantumult X's match optimization is disabled.
+            f"{_remote_url(hosting, fallback_path)}, tag=DomainFallback, "
+            f"force-policy={client.final}, update-interval={hosting.interval}, "
+            "opt-parser=false, enabled=true",
             "",
             "[filter_local]",
-            "# 未收录域名直接交由远端代理解析（零本地 DNS 泄漏）；纯 IP 请求继续匹配下方 geoip",
-            f"host-keyword, ., {client.final}",
         ])
         if client.geoip_cn:
             lines.append(f"geoip, cn, {client.geoip_cn}")
         lines.append(f"final, {client.final}")
-        return {"quantumult-x/rulesets-quantumult-x.conf": "\n".join(lines) + "\n"}
+        return {
+            "quantumult-x/rulesets-quantumult-x.conf": "\n".join(lines) + "\n",
+            fallback_path: "host-keyword, ., proxy\n",
+        }
 
 
 class LoonTarget:

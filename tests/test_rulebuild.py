@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
+import yaml
+
 from rulebuild.algebra import RuleIndex, apply_patches, fold_internal_rules
 from rulebuild.cli import _cmd_check
-from rulebuild.compiler import compile_all
+from rulebuild.compiler import build_manifest_json, compile_all
 from rulebuild.guards import (
     GuardError,
     audit_qx_specificity_parity,
@@ -19,6 +22,8 @@ from rulebuild.guards import (
 )
 from rulebuild.models import (
     CompiledRuleset,
+    ClientSpec,
+    HostingSpec,
     PatchEntry,
     RuleIR,
     RuleKind,
@@ -27,6 +32,7 @@ from rulebuild.models import (
     SourceSpec,
 )
 from rulebuild.parsers import RuleParseError, parse_patch_file, parse_rule_line, parse_source_rules
+from rulebuild.targets import MihomoTarget, QuantumultXTarget
 
 
 class FormatAdapterTests(unittest.TestCase):
@@ -253,7 +259,7 @@ rulesets:
                 "https://up.test/proxy.list": "+.google.com\n+.tv.apple.com\n",
             }
 
-            _, result = compile_all(root, prefetched=prefetched)
+            manifest, result = compile_all(root, prefetched=prefetched)
             self.assertEqual(result.specificity_warnings, [])
 
             # 1. Academic excluded sci-hub.se, while Proxy kept sci-hub.se
@@ -279,9 +285,23 @@ rulesets:
             self.assertIn("FINAL,FinalGroup,dns-failed", surge_conf)
             qx_conf = result.artifacts["quantumult-x"].files["quantumult-x/rulesets-quantumult-x.conf"]
             self.assertIn("tag=LAN, force-policy=direct, inserted-resource=true", qx_conf)
-            self.assertIn("host-keyword, ., 通用\ngeoip, cn, direct\nfinal, 通用", qx_conf)
+            self.assertNotIn("host-keyword", qx_conf)
+            self.assertIn("geoip, cn, direct\nfinal, 通用", qx_conf)
+            self.assertEqual(
+                result.artifacts["quantumult-x"].files["quantumult-x/fallback-domain.list"],
+                "host-keyword, ., proxy\n",
+            )
             self.assertIn("224.0.0.0/24", result.artifacts["quantumult-x"].files["quantumult-x/rules/LAN.list"])
             self.assertNotIn("224.0.0.0/3", result.artifacts["quantumult-x"].files["quantumult-x/rules/LAN.list"])
+
+            # Additional format copies and the QX adapter are files, not new business sets.
+            published = json.loads(build_manifest_json(manifest, result, repo_dir=root))
+            self.assertEqual(published["counts"]["mihomo_rulesets"], 6)
+            self.assertEqual(published["counts"]["mihomo_rule_files"], 12)
+            self.assertEqual(published["counts"]["quantumult-x_rulesets"], 6)
+            self.assertEqual(published["counts"]["quantumult-x_rule_files"], 7)
+            self.assertIn("mihomo/rules/domain/Apple.list", published["files"])
+            self.assertIn("quantumult-x/fallback-domain.list", published["files"])
 
     def test_qx_specificity_guard_catches_keyword_before_suffix(self) -> None:
         earlier = CompiledRuleset(
@@ -352,6 +372,100 @@ rulesets:
             (root / "domains" / "Unused.list").write_text("DOMAIN,a.com\n", encoding="utf-8")
             with self.assertRaises(RuleParseError):
                 _cmd_check(argparse.Namespace(inputs_dir=root))
+
+
+class ResourceBindingTests(unittest.TestCase):
+    def test_mihomo_behavior_change_uses_distinct_url_and_cache_path(self) -> None:
+        target = MihomoTarget()
+        client = ClientSpec("mihomo", "Final", None, None, {"streaming": "Media"})
+        hosting = HostingSpec("https://example.com/rules")
+        variants = {
+            "domain": (RuleIR(RuleKind.DOMAIN_SUFFIX, "netflix.com"),),
+            "ipcidr": (RuleIR(RuleKind.IP_CIDR, "192.0.2.0/24"),),
+            "classical": (RuleIR(RuleKind.DOMAIN_KEYWORD, "netflix"),),
+        }
+        urls, paths = set(), set()
+        for behavior, rules in variants.items():
+            with self.subTest(behavior=behavior):
+                compiled = CompiledRuleset(
+                    RulesetSpec("Streaming", "streaming", ()), rules, False,
+                    RulesetStats("Streaming", "streaming"),
+                )
+                files = target.render_bindings([compiled], client, hosting)
+                provider = yaml.safe_load(files["mihomo/rulesets-mihomo.yaml"])["rule-providers"]["Streaming"]
+                relpath = provider["url"].removeprefix(hosting.base_url + "/")
+                self.assertEqual(provider["behavior"], behavior)
+                self.assertEqual(files[relpath], target.render_ruleset(compiled, client))
+                urls.add(provider["url"])
+                paths.add(provider["path"])
+        self.assertEqual(len(urls), 3)
+        self.assertEqual(len(paths), 3)
+
+        # A content-only update keeps its cache identity stable.
+        updated = CompiledRuleset(
+            RulesetSpec("Streaming", "streaming", ()),
+            (RuleIR(RuleKind.DOMAIN_SUFFIX, "youtube.com"),), False,
+            RulesetStats("Streaming", "streaming"),
+        )
+        provider = yaml.safe_load(target.render_bindings([updated], client, hosting)["mihomo/rulesets-mihomo.yaml"])["rule-providers"]["Streaming"]
+        self.assertIn(provider["url"], urls)
+        self.assertIn(provider["path"], paths)
+
+    def test_qx_tail_fallback_preserves_business_and_local_rules_in_both_modes(self) -> None:
+        target = QuantumultXTarget()
+        hosting = HostingSpec("https://example.com/rules")
+        client = ClientSpec("quantumult-x", "通用", "direct", None, {
+            "direct": "direct", "ai": "AI", "streaming": "流媒体", "reject": "reject",
+        })
+        definitions = [
+            ("LAN", "direct", "lan", True),
+            ("AdBlock", "reject", "ads.example.cn", False),
+            ("AI", "ai", "ai.example", False),
+            ("Streaming", "streaming", "tv.apple.com", False),
+            ("Apple", "direct", "apple.com", False),
+            ("China", "direct", "cn", False),
+        ]
+        compiled = [CompiledRuleset(
+            RulesetSpec(name, policy, ()),
+            (RuleIR(RuleKind.DOMAIN_SUFFIX, domain),), no_resolve,
+            RulesetStats(name, policy),
+        ) for name, policy, domain, no_resolve in definitions]
+        files = {target.ruleset_relpath(cs.spec.name): target.render_ruleset(cs, client) for cs in compiled}
+        files.update(target.render_bindings(compiled, client, hosting))
+        inserted, ordinary = [], []
+        for line in files["quantumult-x/rulesets-quantumult-x.conf"].splitlines():
+            if not line.startswith(hosting.base_url):
+                continue
+            fields = [f.strip() for f in line.split(",")]
+            policy = next(f.split("=", 1)[1] for f in fields if f.startswith("force-policy="))
+            bucket = inserted if "inserted-resource=true" in fields else ordinary
+            for rule in files[fields[0].removeprefix(hosting.base_url + "/")].splitlines():
+                kind, value, _ = [f.strip() for f in rule.split(",")]
+                bucket.append((kind, value, policy))
+
+        # QX loads inserted resources, then local rules, then ordinary resources.
+        ordered = inserted + [("host", "manual.ai.example", "direct")] + ordinary
+        self.assertEqual(ordered[-1], ("host-keyword", ".", "通用"))
+        samples = {
+            "router.lan": "direct", "ads.example.cn": "reject",
+            "api.ai.example": "AI", "manual.ai.example": "direct",
+            "tv.apple.com": "流媒体", "www.apple.com": "direct",
+            "www.example.cn": "direct", "unknown.example": "通用",
+        }
+        for optimized in (False, True):
+            # Independent model of documented host / suffix / keyword precedence.
+            candidates = sorted(ordered, key=lambda r: (
+                {"host": 0, "host-suffix": 1, "host-keyword": 2}[r[0]],
+                -len(r[1]) if r[0] == "host-suffix" else 0,
+            )) if optimized else ordered
+            for host, expected in samples.items():
+                with self.subTest(optimized=optimized, host=host):
+                    matched = next(policy for kind, value, policy in candidates if (
+                        kind == "host" and host == value
+                        or kind == "host-suffix" and (host == value or host.endswith("." + value))
+                        or kind == "host-keyword" and value in host
+                    ))
+                    self.assertEqual(matched, expected)
 
 
 if __name__ == "__main__":
