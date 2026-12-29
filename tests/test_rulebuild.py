@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 from pathlib import Path
 import tempfile
@@ -31,8 +32,8 @@ from rulebuild.models import (
     RulesetStats,
     SourceSpec,
 )
-from rulebuild.parsers import RuleParseError, parse_patch_file, parse_rule_line, parse_source_rules
-from rulebuild.targets import MihomoTarget, QuantumultXTarget
+from rulebuild.parsers import RuleParseError, load_manifest, parse_patch_file, parse_rule_line, parse_source_rules
+from rulebuild.targets import MihomoTarget, QuantumultXTarget, resolve_target
 
 
 class FormatAdapterTests(unittest.TestCase):
@@ -280,28 +281,25 @@ rulesets:
             self.assertIn("PROCESS-NAME,Claude", result.artifacts["mihomo"].files["mihomo/rules/Proxy.list"])
             self.assertNotIn("Claude", result.artifacts["quantumult-x"].files["quantumult-x/rules/Proxy.list"])
 
-            # 5. Surge includes dns-failed on FINAL; QX includes inserted-resource on LAN
+            # 5. QX loads business resources before its local DNS-saving fallback.
             surge_conf = result.artifacts["surge"].files["surge/rulesets-surge.conf"]
             self.assertIn("FINAL,FinalGroup,dns-failed", surge_conf)
             qx_conf = result.artifacts["quantumult-x"].files["quantumult-x/rulesets-quantumult-x.conf"]
             self.assertIn("tag=LAN, force-policy=direct, inserted-resource=true", qx_conf)
-            self.assertNotIn("host-keyword", qx_conf)
-            self.assertIn("geoip, cn, direct\nfinal, 通用", qx_conf)
-            self.assertEqual(
-                result.artifacts["quantumult-x"].files["quantumult-x/fallback-domain.list"],
-                "host-keyword, ., proxy\n",
-            )
+            self.assertEqual(qx_conf.count("inserted-resource=true"), 6)
+            self.assertIn("host-keyword, ., 通用\ngeoip, cn, direct\nfinal, 通用", qx_conf)
+            self.assertNotIn("quantumult-x/fallback-domain.list", result.artifacts["quantumult-x"].files)
             self.assertIn("224.0.0.0/24", result.artifacts["quantumult-x"].files["quantumult-x/rules/LAN.list"])
             self.assertNotIn("224.0.0.0/3", result.artifacts["quantumult-x"].files["quantumult-x/rules/LAN.list"])
 
-            # Additional format copies and the QX adapter are files, not new business sets.
+            # Additional Mihomo format copies are files, not new business sets.
             published = json.loads(build_manifest_json(manifest, result, repo_dir=root))
             self.assertEqual(published["counts"]["mihomo_rulesets"], 6)
             self.assertEqual(published["counts"]["mihomo_rule_files"], 12)
             self.assertEqual(published["counts"]["quantumult-x_rulesets"], 6)
-            self.assertEqual(published["counts"]["quantumult-x_rule_files"], 7)
+            self.assertEqual(published["counts"]["quantumult-x_rule_files"], 6)
             self.assertIn("mihomo/rules/domain/Apple.list", published["files"])
-            self.assertIn("quantumult-x/fallback-domain.list", published["files"])
+            self.assertNotIn("quantumult-x/fallback-domain.list", published["files"])
 
     def test_qx_specificity_guard_catches_keyword_before_suffix(self) -> None:
         earlier = CompiledRuleset(
@@ -375,6 +373,26 @@ rulesets:
 
 
 class ResourceBindingTests(unittest.TestCase):
+    def test_shared_protections_cover_upstream_rule_variants(self) -> None:
+        shared = Path(__file__).resolve().parents[1] / "inputs" / "shared"
+        protected = "sdkapp.uve.weibo.com"
+        ads, _, _, _ = apply_patches([
+            RuleIR(RuleKind.DOMAIN, protected),
+            RuleIR(RuleKind.DOMAIN_SUFFIX, protected),
+            RuleIR(RuleKind.DOMAIN_SUFFIX, "doubleclick.net"),
+        ], parse_patch_file(shared / "AdBlock.list"))
+        self.assertEqual(ads, [RuleIR(RuleKind.DOMAIN_SUFFIX, "doubleclick.net")])
+
+        lan, _, _, _ = apply_patches([
+            RuleIR(RuleKind.IP_CIDR, "198.18.0.0/15"),
+            RuleIR(RuleKind.IP_CIDR, "198.19.0.0/16"),
+            RuleIR(RuleKind.IP_CIDR, "10.0.0.0/8"),
+        ], parse_patch_file(shared / "LAN.list"))
+        index = RuleIndex(lan)
+        self.assertFalse(index.subsumes(RuleIR(RuleKind.IP_CIDR, "198.18.0.1/32")))
+        self.assertFalse(index.subsumes(RuleIR(RuleKind.IP_CIDR, "198.19.0.1/32")))
+        self.assertTrue(index.subsumes(RuleIR(RuleKind.IP_CIDR, "10.1.2.3/32")))
+
     def test_mihomo_behavior_change_uses_distinct_url_and_cache_path(self) -> None:
         target = MihomoTarget()
         client = ClientSpec("mihomo", "Final", None, None, {"streaming": "Media"})
@@ -411,53 +429,74 @@ class ResourceBindingTests(unittest.TestCase):
         self.assertIn(provider["url"], urls)
         self.assertIn(provider["path"], paths)
 
-    def test_qx_tail_fallback_preserves_business_and_local_rules_in_both_modes(self) -> None:
+    def test_qx_business_order_precedes_local_fallback_in_both_modes(self) -> None:
         target = QuantumultXTarget()
         hosting = HostingSpec("https://example.com/rules")
         client = ClientSpec("quantumult-x", "通用", "direct", None, {
             "direct": "direct", "ai": "AI", "streaming": "流媒体", "reject": "reject",
+            "academic": "学术", "residential": "家宽", "telegram": "Telegram", "proxy": "通用",
         })
         definitions = [
             ("LAN", "direct", "lan", True),
             ("AdBlock", "reject", "ads.example.cn", False),
+            ("Academic", "academic", "papers.example", False),
             ("AI", "ai", "ai.example", False),
+            ("Residential", "residential", "pay.example", False),
             ("Streaming", "streaming", "tv.apple.com", False),
             ("Apple", "direct", "apple.com", False),
+            ("Telegram", "telegram", "tg.example", True),
+            ("Proxy", "proxy", "proxy.example", False),
             ("China", "direct", "cn", False),
         ]
+        extra_rules = {
+            "LAN": (RuleIR(RuleKind.IP_CIDR, "10.0.0.0/8"),),
+            "AI": (RuleIR(RuleKind.DOMAIN_SUFFIX, "shared.example"),),
+            # Deliberate same-precision overlap detects Telegram being loaded early.
+            "Telegram": (RuleIR(RuleKind.DOMAIN_SUFFIX, "shared.example"),
+                         RuleIR(RuleKind.IP_CIDR, "149.154.160.0/20")),
+        }
         compiled = [CompiledRuleset(
             RulesetSpec(name, policy, ()),
-            (RuleIR(RuleKind.DOMAIN_SUFFIX, domain),), no_resolve,
+            (RuleIR(RuleKind.DOMAIN_SUFFIX, domain),) + extra_rules.get(name, ()), no_resolve,
             RulesetStats(name, policy),
         ) for name, policy, domain, no_resolve in definitions]
         files = {target.ruleset_relpath(cs.spec.name): target.render_ruleset(cs, client) for cs in compiled}
         files.update(target.render_bindings(compiled, client, hosting))
-        inserted, ordinary = [], []
-        for line in files["quantumult-x/rulesets-quantumult-x.conf"].splitlines():
+        inserted, ordinary, names = [], [], []
+        bindings = files["quantumult-x/rulesets-quantumult-x.conf"]
+        self.assertNotIn("quantumult-x/fallback-domain.list", files)
+        for line in bindings.splitlines():
             if not line.startswith(hosting.base_url):
                 continue
             fields = [f.strip() for f in line.split(",")]
+            names.append(next(f.split("=", 1)[1] for f in fields if f.startswith("tag=")))
             policy = next(f.split("=", 1)[1] for f in fields if f.startswith("force-policy="))
             bucket = inserted if "inserted-resource=true" in fields else ordinary
             for rule in files[fields[0].removeprefix(hosting.base_url + "/")].splitlines():
                 kind, value, _ = [f.strip() for f in rule.split(",")]
                 bucket.append((kind, value, policy))
 
-        # QX loads inserted resources, then local rules, then ordinary resources.
-        ordered = inserted + [("host", "manual.ai.example", "direct")] + ordinary
-        self.assertEqual(ordered[-1], ("host-keyword", ".", "通用"))
+        self.assertEqual(names, [d[0] for d in definitions])
+        self.assertEqual(ordinary, [])
+        local = [tuple(f.strip() for f in line.split(","))
+                 for line in bindings.split("[filter_local]\n", 1)[1].splitlines()]
+        self.assertEqual(local, [("host-keyword", ".", "通用"), ("geoip", "cn", "direct"), ("final", "通用")])
+        # QX evaluates host rules first; pure IP requests skip that phase.
+        ordered = inserted + local
+        host_rules = [r for r in ordered if r[0].startswith("host")]
         samples = {
             "router.lan": "direct", "ads.example.cn": "reject",
-            "api.ai.example": "AI", "manual.ai.example": "direct",
+            "api.ai.example": "AI", "shared.example": "AI", "api.tg.example": "Telegram",
+            "papers.example": "学术", "pay.example": "家宽", "proxy.example": "通用",
             "tv.apple.com": "流媒体", "www.apple.com": "direct",
             "www.example.cn": "direct", "unknown.example": "通用",
         }
         for optimized in (False, True):
             # Independent model of documented host / suffix / keyword precedence.
-            candidates = sorted(ordered, key=lambda r: (
+            candidates = sorted(host_rules, key=lambda r: (
                 {"host": 0, "host-suffix": 1, "host-keyword": 2}[r[0]],
                 -len(r[1]) if r[0] == "host-suffix" else 0,
-            )) if optimized else ordered
+            )) if optimized else host_rules
             for host, expected in samples.items():
                 with self.subTest(optimized=optimized, host=host):
                     matched = next(policy for kind, value, policy in candidates if (
@@ -466,6 +505,40 @@ class ResourceBindingTests(unittest.TestCase):
                         or kind == "host-keyword" and value in host
                     ))
                     self.assertEqual(matched, expected)
+
+        for host, expected in {"10.1.2.3": "direct", "149.154.167.51": "Telegram",
+                               "1.0.1.1": "direct", "8.8.8.8": "通用"}.items():
+            address = ipaddress.ip_address(host)
+            # A fixed CN fixture isolates ordering from external GeoIP databases.
+            matched = next(r[-1] for r in ordered if (
+                r[0] == "ip-cidr" and address in ipaddress.ip_network(r[1])
+                or r[0] == "geoip" and address in ipaddress.ip_network("1.0.1.0/24")
+                or r[0] == "final"
+            ))
+            self.assertEqual(matched, expected)
+
+    def test_project_bindings_share_business_order_without_duplicate_cn_fallback(self) -> None:
+        manifest = load_manifest(Path(__file__).resolve().parents[1] / "inputs" / "manifest.yaml")
+        expected = ["LAN", "AdBlock", "Academic", "AI", "Residential", "Streaming", "Apple", "Telegram", "Proxy", "China"]
+        self.assertEqual([spec.name for spec in manifest.rulesets], expected)
+        china = next(spec for spec in manifest.rulesets if spec.name == "China")
+        self.assertIn("https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.list", [s.uri for s in china.sources])
+        self.assertIsNone(manifest.clients["mihomo"].geosite_cn)
+        compiled = [CompiledRuleset(spec, (RuleIR(RuleKind.DOMAIN_SUFFIX, spec.name.lower() + ".example"),),
+                                    False, RulesetStats(spec.name, spec.policy)) for spec in manifest.rulesets]
+        for name, client in manifest.clients.items():
+            target = resolve_target(name)
+            files = target.render_bindings(compiled, client, manifest.hosting)
+            if name == "mihomo":
+                rules = yaml.safe_load(files["mihomo/rulesets-mihomo.yaml"])["rules"]
+                actual = [r.split(",")[1] for r in rules if r.startswith("RULE-SET,")]
+                self.assertEqual(rules[-2:], ["GEOIP,CN,DIRECT,no-resolve", "MATCH,通用"])
+            else:
+                config = files[f"{name}/rulesets-{name}.conf"]
+                actual = [line.split(".list", 1)[0].rsplit("/", 1)[1]
+                          for line in config.splitlines() if "/rules/" in line]
+            with self.subTest(target=name):
+                self.assertEqual(actual, expected)
 
 
 if __name__ == "__main__":

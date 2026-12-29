@@ -12,4 +12,5 @@
 -DOMAIN,vd.l.qq.com
 -DOMAIN,vi.l.qq.com
 -DOMAIN,sdkapp.uve.weibo.com
+-DOMAIN-SUFFIX,sdkapp.uve.weibo.com
 -DOMAIN-SUFFIX,l.qq.com

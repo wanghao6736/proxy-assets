@@ -10,7 +10,7 @@
 
 ## 1. 统一分流规则集（10 集按优先级排序）
 
-所有客户端共享以下匹配顺序；末尾国内 IP 兜底（`GEOIP,CN`）与最终兜底（`FINAL` / `MATCH`）直接交由各代理软件原生机制与本地策略组管理，不生成冗余文件：
+所有客户端共享以下业务优先级；末尾国内 IP 兜底（`GEOIP,CN`）与最终兜底（`FINAL` / `MATCH`）直接由各客户端配置管理，不生成额外规则文件。国内域名统一由 `China` 提供，Mihomo 不再叠加另一份运行时 `GEOSITE,CN`：
 
 | 顺序 | 规则集 | 用途与边界 | Mihomo | Surge | Quantumult X | Loon |
 |---:|---|---|---|---|---|---|
@@ -21,9 +21,11 @@
 | 5 | `Residential` | PayPal / Stripe / Apple Pay 等高风控支付与需住宅固定 IP 站点 | `家宽` | `家宽` | `家宽` | `家宽` |
 | 6 | `Streaming` | YouTube / Netflix / Disney+ / Spotify / Apple TV+ / 巴哈姆特 / TikTok | `流媒体` | `流媒体` | `流媒体` | `流媒体` |
 | 7 | `Apple` | Apple 通用与 iCloud 服务（排在 5/6 后，已自动剪枝 Apple Pay 与 Apple TV） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
-| 8 | `Telegram` | Telegram 域名与官方 MTProto 直连 IP 段（带 `no-resolve` / `inserted-resource`） | `Telegram` | `Telegram` | `Telegram` | `Telegram` |
+| 8 | `Telegram` | Telegram 域名与官方 MTProto 直连 IP 段（Surge/Mihomo/Loon 的 IP 规则带 `no-resolve`） | `Telegram` | `Telegram` | `Telegram` | `Telegram` |
 | 9 | `Proxy` | 通用海外代理 + GitHub + HF/Ollama 模型仓库 + 开发者包管理 + Google Scholar / Sci-Hub | `通用` | `通用` | `通用` | `通用` |
 | 10 | `China` | 国内全量域名（含 `.cn`、国内高校/知网、B站/微信/支付宝、国内大模型及 Steam/微软国内 CDN） | `DIRECT` | `DIRECT` | `direct` | `DIRECT` |
+
+QX 的十套业务资源按上述顺序统一设置 `inserted-resource=true`；`[filter_local]` 依次放置 `host-keyword, ., 通用`、`geoip, cn, direct` 和 `final, 通用`。这样在分流匹配优化开启或关闭时，业务域名规则均先于本地域名兜底，未匹配域名无需为 GeoIP 判断先解析，纯 IP 请求继续匹配 IP 规则。本地规则不再天然优先于业务资源；需要四端一致的例外应在共享补丁中维护。QX 的域名优先、精确度优先与其他客户端的顺序匹配仍有机制差异，需通过冲突检查和实机样本验证。
 
 ---
 
@@ -34,7 +36,7 @@ inputs/
   manifest.yaml          # 唯一总控清单：上游规则源列表、逻辑规则集定义、四端策略组映射
   domains/*.list         # 按细分业务领域维护的高内聚域名模块（ScholarOversea / ScholarCN / BiliBili / PayPal / ModelHubs 等）
   shared/*.list          # 跨四端共享的产物级自定义补丁（改一处四端生效）
-  clients/<target>/*.list # 特定客户端独立微调补丁（如 quantumult-x/LAN.list）
+  clients/<target>/*.list # 确有客户端能力差异时使用的独立补丁（可选）
 rulebuild/               # 通用规则编译器（强类型 RuleIR、多格式适配、包含消隐、四端渲染与安全门禁）
 tests/                   # 编译器与安全门禁单元测试
 .github/workflows/       # 每日定时拉取上游构建，单提交快照自动发布至孤儿分支 `rules`

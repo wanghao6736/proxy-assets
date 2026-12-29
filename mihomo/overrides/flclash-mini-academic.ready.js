@@ -202,7 +202,6 @@ function main(config) {
     "RULE-SET,Telegram,Telegram,no-resolve",
     "RULE-SET,Proxy,通用",
     "RULE-SET,China,DIRECT",
-    "GEOSITE,CN,DIRECT",
     "GEOIP,CN,DIRECT,no-resolve",
     "MATCH,通用"
   ];

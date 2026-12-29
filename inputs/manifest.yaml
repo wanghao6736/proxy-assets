@@ -3,9 +3,9 @@
 # 设计原则：
 # 1. 开源规则为主体（每日自动拉取），个人自定义分层叠加（inputs/shared + inputs/clients/<target>）。
 # 2. 顺序即全局优先级（1 -> 10）：编译器自动执行「同集内包含折叠」与「跨集前置包含消隐」，
-#    确保 Mihomo/Surge/Loon（顺序首命中）与 Quantumult X（精确度优先）行为 100% 一致。
-# 3. 含公网 IP 段的服务集（8 Telegram）在桌面端/Loon 自动携带 no-resolve、在 QX 域名优先匹配，防止本地明文 DNS 泄漏。
-# 4. 最终兜底（GEOIP,CN + FINAL/MATCH）不生成冗余 .list 文件，直接交由各客户端原生机制与策略组接管。
+#    并检查 QX 精确度优先产生的冲突，使四端业务规则遵循相同的逻辑优先级。
+# 3. 含 IP 段的规则集在桌面端/Loon 自动携带 no-resolve；QX 全部业务资源按清单顺序前置加载。
+# 4. 兜底不生成冗余 .list 文件：QX 本地域名兜底避免额外解析，纯 IP 仍使用 GEOIP；各端保留 FINAL/MATCH。
 
 version: 1
 
@@ -18,7 +18,6 @@ clients:
   mihomo:
     final: "通用"
     geoip_cn: DIRECT
-    geosite_cn: DIRECT
     policies:
       direct: DIRECT
       reject: REJECT
@@ -73,7 +72,7 @@ clients:
       telegram: "Telegram"
 
 rulesets:
-  # 1. 局域网、环回、运营商共享地址及 Tailscale 直连（含内网 CIDR，自动标记 no-resolve / inserted）
+  # 1. 局域网、环回、运营商共享地址及 Tailscale 直连（含内网 CIDR，桌面端/Loon 自动标记 no-resolve）
   - name: LAN
     policy: direct
     sources:
@@ -147,7 +146,7 @@ rulesets:
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple.list
       - https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/icloud.list
 
-  # 8. Telegram（含域名与官方 MTProto 直连 IP 段；桌面/Loon 带 no-resolve、QX 域名优先匹配，零本地 DNS 泄漏）
+  # 8. Telegram（含域名与官方 MTProto IP 段；桌面/Loon 带 no-resolve，QX 先匹配域名再匹配 IP）
   - name: Telegram
     policy: telegram
     allow_kinds: [DOMAIN, DOMAIN-SUFFIX, IP-CIDR, IP-CIDR6]

@@ -270,29 +270,22 @@ class QuantumultXTarget:
                 continue
             url = _remote_url(hosting, self.ruleset_relpath(cs.spec.name))
             policy = client.resolve_policy(cs.spec.policy)
-            # Remote sets containing IP rules must load before [filter_local] geoip, cn
-            inserted = ", inserted-resource=true" if cs.no_resolve else ""
+            # Load every business set in manifest order before the local fallback.
             lines.append(
-                f"{url}, tag={cs.spec.name}, force-policy={policy}{inserted}, "
+                f"{url}, tag={cs.spec.name}, force-policy={policy}, inserted-resource=true, "
                 f"update-interval={hosting.interval}, opt-parser=false, enabled=true"
             )
 
-        fallback_path = "quantumult-x/fallback-domain.list"
         lines.extend([
-            # Keep the catch-all after ordinary remote rules and local overrides,
-            # including when Quantumult X's match optimization is disabled.
-            f"{_remote_url(hosting, fallback_path)}, tag=DomainFallback, "
-            f"force-policy={client.final}, update-interval={hosting.interval}, "
-            "opt-parser=false, enabled=true",
             "",
             "[filter_local]",
+            f"host-keyword, ., {client.final}",
         ])
         if client.geoip_cn:
             lines.append(f"geoip, cn, {client.geoip_cn}")
         lines.append(f"final, {client.final}")
         return {
             "quantumult-x/rulesets-quantumult-x.conf": "\n".join(lines) + "\n",
-            fallback_path: "host-keyword, ., proxy\n",
         }
 
 
