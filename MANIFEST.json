@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "mode": "release",
+  "version": "0.1.1",
+  "release_tag": "rewrites-v0.1.1",
+  "source": {
+    "commit": "22b0351c2878bf478ded97f0725b9535ce8494c4",
+    "dirty": false,
+    "sha256": {
+      "rewrites/js/google-captcha.js": "3247f1f71cc5f783ccde337c5b182b32e44295ed0fdb7559010ffabc911ec9bc",
+      "rewrites/configs/surge/google-captcha.sgmodule": "8a191389af1242ffcd58ab31a616d040af5660e761ef2d1f683231cbdd403822",
+      "rewrites/configs/quantumult-x/google-captcha.conf": "7c897c2bef807318bf1ad28dfbebb7a6a9acd810f15c827e9ca118713c09fa3c",
+      "rewrites/configs/loon/google-captcha.plugin": "208ead89582164bb2609cbe07123d8ed8654ba6bfe9e990479fec9875a65f669",
+      "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "rewrites/build.mjs": "9811218d6787781180254059de705797d300497d02d77468a64f9a5af6ee3820",
+      "rewrites/modules.mjs": "bde3678fbde517e70babd620d0d9455c55005eff67688acb23fb8a51340e3e57",
+      "rewrites/tests/build.test.mjs": "e00f6f4eb2709afaed5ce07780957e5e5ff569f67cf886fb5d32b5108306430e",
+      "rewrites/tests/google-captcha.test.mjs": "dd2b1f90e13ca4715e4bf989264fc6a566851d231380a95c9f8572e3b987764d"
+    }
+  },
+  "modules": {
+    "google-captcha": {
+      "version": "0.1.1",
+      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.1.1/js/google-captcha.js",
+      "runtime": {
+        "adapter": "NobyDa_Tools",
+        "dependencies": []
+      },
+      "configurations": [
+        "surge/modules/google-captcha.sgmodule",
+        "quantumult-x/rewrite/google-captcha.snippet",
+        "loon/plugins/google-captcha.plugin"
+      ]
+    }
+  },
+  "validation": {
+    "node": "v23.4.0",
+    "syntax": "passed",
+    "offline_tests": [
+      "rewrites/tests/build.test.mjs",
+      "rewrites/tests/google-captcha.test.mjs"
+    ],
+    "surge_cli": "passed",
+    "device_testing": "not performed by this command"
+  },
+  "files": {
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "js/google-captcha.js": "3247f1f71cc5f783ccde337c5b182b32e44295ed0fdb7559010ffabc911ec9bc",
+    "surge/modules/google-captcha.sgmodule": "266a253341e964d4ca7a88cd1764fc7e553a5a705bfe8115cab4497fbed9535b",
+    "quantumult-x/rewrite/google-captcha.snippet": "2181b447f3879d8296bdc7a779bd1029e4d94102f2a9969cdd2fe36796db3812",
+    "loon/plugins/google-captcha.plugin": "3db3bc68532baeb2e39a61dbe53b5343b312d09fcc2fa1a5e351e081e7cd4d97"
+  }
+}
