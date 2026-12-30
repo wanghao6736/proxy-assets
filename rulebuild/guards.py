@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 
 from .algebra import RuleIndex
-from .models import ClientSpec, CompiledRuleset, RuleIR, RuleKind
+from .models import DOMAIN_KINDS, ClientSpec, CompiledRuleset, DomainExpectation, RuleIR, RuleKind
 
 PRIVATE_LEAK_RE = re.compile(
     r"""/(?:Users|home|private/var|var/folders|tmp)/|file://|-----BEGIN [^\n]*PRIVATE KEY"""
@@ -87,6 +87,74 @@ QX_HOST_TIER: dict[RuleKind, int] = {
     RuleKind.DOMAIN_WILDCARD: 2,
     RuleKind.DOMAIN_KEYWORD: 3,
 }
+
+
+def _expectation_host_match(rule: RuleIR, host: str) -> bool | None:
+    """Return None when client-dependent pattern semantics prevent a definite answer."""
+    if rule.kind is RuleKind.DOMAIN:
+        return host == rule.value
+    if rule.kind is RuleKind.DOMAIN_SUFFIX:
+        return host == rule.value or host.endswith("." + rule.value)
+    if rule.kind is RuleKind.DOMAIN_KEYWORD:
+        return rule.value in host
+    if rule.kind is RuleKind.DOMAIN_WILDCARD:
+        across_labels = fnmatchcase(host, rule.value)
+        labels, patterns = host.split("."), rule.value.split(".")
+        within_labels = len(labels) == len(patterns) and all(
+            fnmatchcase(label, pattern) for label, pattern in zip(labels, patterns)
+        )
+        return across_labels if across_labels == within_labels else None
+    # Python's regex engine cannot stand in for the different client engines.
+    return None
+
+
+def check_domain_expectations(
+    compiled_sets: Sequence[CompiledRuleset],
+    client: ClientSpec,
+    expectations: Sequence[DomainExpectation],
+) -> None:
+    """Check explicit domain routes, without DNS, process data, or FINAL fallback.
+
+    Quantumult X must satisfy both sequential and specificity-optimized ordering.
+    Ambiguous wildcard/regex rules encountered before a definite match fail closed.
+    """
+    if not expectations:
+        return
+    domain_rules = [
+        (cs, rule)
+        for cs in compiled_sets
+        for rule in cs.rules
+        if rule.kind in DOMAIN_KINDS
+    ]
+    orders = [("sequential", domain_rules)]
+    if client.name == "quantumult-x":
+        orders.append(("optimized", sorted(domain_rules, key=lambda item: (
+            QX_HOST_TIER.get(item[1].kind, -1),
+            -len(item[1].value) if item[1].kind is RuleKind.DOMAIN_SUFFIX else 0,
+        ))))
+    for expectation in expectations:
+        expected = client.resolve_policy(expectation.policy)
+        for mode, ordered in orders:
+            context = (
+                f"[{client.name}/{mode}] expectation {expectation.host}: "
+                f"expected {expectation.policy} ({expected})"
+            )
+            for cs, rule in ordered:
+                matched = _expectation_host_match(rule, expectation.host)
+                if matched is False:
+                    continue
+                actual = client.resolve_policy(cs.spec.policy)
+                origin = f"{cs.spec.name}: {rule.format_classical(include_no_resolve=False)}"
+                if matched is None:
+                    raise GuardError(f"{context}; actual indeterminate at {origin} ({actual})")
+                if actual != expected:
+                    raise GuardError(f"{context}; actual {cs.spec.policy} ({actual}) from {origin}")
+                break
+            else:
+                raise GuardError(
+                    f"{context}; actual no explicit domain match (ruleset=<none>, rule=<none>); "
+                    f"FINAL {client.final!r} is not accepted"
+                )
 
 
 def _host_patterns_overlap(left: str, right: str) -> bool:

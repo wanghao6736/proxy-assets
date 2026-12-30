@@ -16,6 +16,7 @@ import yaml
 
 from .models import (
     ClientSpec,
+    DomainExpectation,
     HostingSpec,
     IP_MATCH_KINDS,
     Manifest,
@@ -446,6 +447,37 @@ def load_manifest(path: Path) -> Manifest:
             policies=policies,
         )
 
+    expectations_raw = raw.get("expectations", [])
+    if not isinstance(expectations_raw, list):
+        raise RuleParseError(f"{path}: 'expectations' must be a list")
+    expectations: list[DomainExpectation] = []
+    seen_hosts: set[str] = set()
+    for idx, entry in enumerate(expectations_raw, 1):
+        context = f"{path}: expectation #{idx}"
+        if not isinstance(entry, dict):
+            raise RuleParseError(f"{context} must be a mapping")
+        unknown = entry.keys() - {"host", "policy"}
+        if unknown:
+            raise RuleParseError(f"{context}: Unknown expectation keys: {sorted(map(str, unknown))}")
+        host = entry.get("host")
+        if not isinstance(host, str) or not host.strip():
+            raise RuleParseError(f"{context} requires a non-empty string 'host'")
+        try:
+            host = validate_domain(host)
+        except RuleParseError as exc:
+            raise RuleParseError(f"{context}: {exc}") from None
+        policy = entry.get("policy")
+        if not isinstance(policy, str) or not policy.strip():
+            raise RuleParseError(f"{context} requires a non-empty string 'policy'")
+        policy = policy.strip()
+        for client in clients.values():
+            if policy not in client.policies:
+                raise RuleParseError(f"{context}: unknown policy {policy!r} for client {client.name!r}")
+        if host in seen_hosts:
+            raise RuleParseError(f"{context}: duplicate expectation host {host!r}")
+        seen_hosts.add(host)
+        expectations.append(DomainExpectation(host, policy))
+
     rulesets_raw = raw.get("rulesets")
     if not isinstance(rulesets_raw, list) or not rulesets_raw:
         raise RuleParseError(f"{path}: 'rulesets' must be a non-empty list")
@@ -506,4 +538,5 @@ def load_manifest(path: Path) -> Manifest:
         hosting=hosting,
         clients=clients,
         rulesets=tuple(rulesets),
+        expectations=tuple(expectations),
     )

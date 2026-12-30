@@ -132,6 +132,14 @@ class ClientSpec:
 
 
 @dataclass(frozen=True, slots=True)
+class DomainExpectation:
+    """An explicit domain route required to resolve to a logical policy."""
+
+    host: str
+    policy: str
+
+
+@dataclass(frozen=True, slots=True)
 class Manifest:
     """Complete parsed inputs/manifest.yaml model."""
 
@@ -139,6 +147,7 @@ class Manifest:
     hosting: HostingSpec
     clients: dict[str, ClientSpec]
     rulesets: tuple[RulesetSpec, ...]
+    expectations: tuple[DomainExpectation, ...] = ()
 
 
 @dataclass(slots=True)

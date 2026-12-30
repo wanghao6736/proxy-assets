@@ -48,6 +48,7 @@ mihomo/ surge/ quantumult-x/ loon/  # 客户端配置模板、脚本、重写与
 
 ### 日常修改指南
 - **增减上游规则仓库/链接**：直接编辑 `inputs/manifest.yaml` 对应规则集的 `sources` 或 `exclude_sources`。
+- **保护关键业务归属**：在 `inputs/manifest.yaml` 的 `expectations` 中维护 `{host, policy}`，使用逻辑策略名。构建在补丁、能力过滤与消隐之后，检查每个目标客户端的最终域名规则及有效策略；QX 同时检查顺序与精确度优先模式。必须显式命中，不能用最终兜底掩盖规则缺失；不能确定语义的前置正则或通配规则会阻断并提示复核。该检查不进行 DNS 查询或模拟 IP、进程和实际节点选择。
 - **增减个人自定义规则**：编辑 `inputs/shared/<Name>.list`（四端通用）或 `inputs/clients/<client>/<Name>.list`（单端专属），支持三种通用语法：
   - `DOMAIN-SUFFIX,example.com`（或 `+...`）：追加规则；
   - `-DOMAIN,ad.example.com`：精确剔除上游某条规则；
@@ -81,7 +82,7 @@ python3 -m rulebuild sync-templates --artifacts-dir dist --repo-dir . --check
 
 GitHub Actions 每日北京时间 `07:00` 及 `inputs/` 变更推送后，会将最新编译通过安全与稳定性门禁的四端规则和配套绑定片段发布到独立的 **`rules` 分支**（保持 `main` 分支轻量无历史体积膨胀）：
 
-存在上一版产物时，定时、推送和手动构建均执行变化幅度门禁，删除整个规则文件也会要求复核（Pull Request 仅生成变化对比表供审阅，不因幅度阈值阻断检查）；仅手动明确设置 `force_publish=true` 可跳过该门禁。只有确认 `rules` 分支不存在时才按首次构建处理，查询或拉取基线失败会中止。模板同步检查始终执行。
+存在上一版产物时，定时、推送和手动构建均执行变化幅度门禁，删除整个规则文件也会要求复核（Pull Request 仅生成变化对比表供审阅，不因幅度阈值阻断检查）；仅手动明确设置 `force_publish=true` 可跳过变化幅度门禁，不能跳过域名归属门禁。`--allow-degraded` 同样不能跳过已声明的归属要求。只有确认 `rules` 分支不存在时才按首次构建处理，查询或拉取基线失败会中止。模板同步检查始终执行。
 
 - **Mihomo / FlClash**：使用 [flclash-mini-academic.ready.js](mihomo/overrides/flclash-mini-academic.ready.js)，要求实际 Mihomo 内核 **1.19.27+**（支持 `empty-fallback`，不能仅凭 FlClash 前端版本判断）；或直接参考 `rules` 分支下的 `mihomo/rulesets-mihomo.yaml`（纯域名集已自动优化为 `behavior: domain`）。
 - **Surge**：结合 [profile.example.conf](surge/profile.example.conf) 引用 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/surge/rulesets-surge.conf`。

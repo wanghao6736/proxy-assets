@@ -71,6 +71,29 @@ clients:
       proxy: "通用"
       telegram: "Telegram"
 
+# 核心业务域名必须由最终编译规则显式命中；policy 使用上方逻辑策略名。
+# 不接受 FINAL 兜底，避免上游少量增删或归类漂移绕过行数变化门禁。
+expectations:
+  - {host: router.lan, policy: direct}
+  - {host: scite.ai, policy: proxy}
+  - {host: github.com, policy: proxy}
+  - {host: doi.org, policy: academic}
+  - {host: openai.com, policy: ai}
+  - {host: paypal.com, policy: residential}
+  - {host: apple-pay-gateway.apple.com, policy: residential}
+  - {host: tv.apple.com, policy: streaming}
+  - {host: youtube.com, policy: streaming}
+  - {host: applemusic.com, policy: apple}
+  - {host: icloud.com, policy: apple}
+  - {host: notary-submissions-prod.s3-accelerate.amazonaws.com, policy: apple}
+  - {host: github-cloud.s3.amazonaws.com, policy: proxy}
+  - {host: t.me, policy: telegram}
+  - {host: wxa.wxs.qq.com, policy: direct}
+  - {host: livew.l.qq.com, policy: direct}
+  - {host: bilibili.com, policy: direct}
+  - {host: cnki.net, policy: direct}
+  - {host: doubleclick.net, policy: reject}
+
 rulesets:
   # 1. 局域网、环回、运营商共享地址及 Tailscale 直连（含内网 CIDR，桌面端/Loon 自动标记 no-resolve）
   - name: LAN

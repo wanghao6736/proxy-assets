@@ -17,7 +17,13 @@ from .algebra import (
     subtract_rules,
 )
 from .fetcher import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, fetch_all_sources
-from .guards import GuardError, audit_qx_specificity_parity, check_broad_poison, check_privacy
+from .guards import (
+    GuardError,
+    audit_qx_specificity_parity,
+    check_broad_poison,
+    check_domain_expectations,
+    check_privacy,
+)
 from .models import (
     BuildResult,
     CompiledRuleset,
@@ -120,6 +126,7 @@ def compile_all(
             ),
             clients=manifest.clients,
             rulesets=manifest.rulesets,
+            expectations=manifest.expectations,
         )
 
     target_names = list(targets) if targets else list(manifest.clients.keys())
@@ -254,6 +261,7 @@ def compile_all(
 
         if t_name == "quantumult-x":
             specificity_warnings.extend(audit_qx_specificity_parity(compiled_list, client_spec))
+        check_domain_expectations(compiled_list, client_spec, manifest.expectations)
 
         target_files: dict[str, str] = {}
         for cs in compiled_list:
