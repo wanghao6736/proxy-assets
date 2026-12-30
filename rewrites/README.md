@@ -1,0 +1,45 @@
+# 跨客户端重写
+
+维护 Surge、Quantumult X、Loon 共用的自维护脚本及客户端配置。正常工作的上游资源继续直接使用，只按明确需求接管必要范围。
+
+## 目录
+
+```text
+js/                 # 三端共用的可执行 JS
+configs/<client>/   # 各客户端原生配置
+tests/              # 宿主、行为及产物检查
+modules.mjs         # 模块、输入输出白名单、测试与包版本
+build.mjs           # 测试与交付包准备
+```
+
+## 准备交付包
+
+在仓库根目录使用 Node.js 22 和 Surge CLI，无需安装 npm 依赖：
+
+```sh
+node rewrites/build.mjs
+```
+
+命令按 [模块清单](modules.mjs) 检查头部、版本和引用，运行 JS 语法与离线测试，再用 Surge CLI 检查合成的最小 profile，全部通过后生成两种包；附加 `local` 或 `release` 可只生成其中一种。CLI 优先使用 macOS 应用内路径，再查找 `PATH`，也可用 `SURGE_CLI` 指定；缺失或检查失败会停止构建。
+
+每个模块可有一份共用 JS，配置可多次引用该文件；纯原生模块省略 JS，配置不得含脚本执行引用。新增模块须显式登记配置和相关测试。包版本 `releaseVersion` 独立于各模块文件头版本，各模块内部头部保持一致。
+
+| 输出目录 | 脚本引用 |
+| --- | --- |
+| `dist-rewrites/local/` | 本地文件名，供设备测试 |
+| `dist-rewrites/release/` | 同一不可变版本 URL，供发布准备 |
+
+交付包包含清单中的共用 JS（如有）、客户端配置、LICENSE 和 MANIFEST。MANIFEST 记录源码与产物摘要、各模块版本、脚本引用和验证范围。生成过程只处理明确列出的文件，不修改源码、设备或远程分支；远程包生成不代表已经发布。
+
+重写暂未接入发布 CI，按 [发布步骤](../docs/rewrite-maintenance.md#4-产物准备版本与发布) 手动串行执行：先推送产物的不可变 `rewrites-v<releaseVersion>` tag，验证资源可获取及摘要，再更新 `rewrites` 稳定分支。实机接入先备份，验证范围记录在处理清单。
+
+## 模块索引
+
+| 模块 | 共用脚本 | 客户端配置 | 说明与状态 |
+| --- | --- | --- | --- |
+| GoogleCAPTCHA | [JS](js/google-captcha.js) | [Surge](configs/surge/google-captcha.sgmodule) · [QX](configs/quantumult-x/google-captcha.conf) · [Loon](configs/loon/google-captcha.plugin) | [模块说明与验收](../docs/rewrite-follow-up.md#rw-01模块说明) |
+
+## 维护文档
+
+- [维护规范](../docs/rewrite-maintenance.md)：接管条件、框架选择、文件头及发布约定。
+- [处理清单](../docs/rewrite-follow-up.md)：模块说明、待办、接入与验收记录。
