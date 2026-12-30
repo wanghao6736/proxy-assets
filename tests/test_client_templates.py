@@ -69,9 +69,10 @@ INFO_NOISE_NAMES = [
 ]
 
 
-def mihomo_config(names: list[str], home_url: str = "") -> dict:
+def mihomo_config(names: list[str], home_url: str = "", *, base_config: dict | None = None) -> dict:
     source = (ROOT / "mihomo/overrides/flclash-mini-academic.ready.js").read_text()
     source = source.replace('const HOME_SUB_URL = "";', f"const HOME_SUB_URL = {json.dumps(home_url)};")
+    config = {**(base_config or {}), "proxies": [{"name": name} for name in names]}
     result = subprocess.run(
         ["node", "-e", """
 const fs = require('node:fs');
@@ -80,7 +81,7 @@ const { source, config } = JSON.parse(fs.readFileSync(0, 'utf8'));
 const result = vm.runInNewContext(source + '\\nmain(config)', { config }, { timeout: 1000 });
 process.stdout.write(JSON.stringify(result));
 """],
-        input=json.dumps({"source": source, "config": {"proxies": [{"name": name} for name in names]}}),
+        input=json.dumps({"source": source, "config": config}),
         text=True,
         capture_output=True,
         check=True,
@@ -94,6 +95,15 @@ class ResidentialExitTests(unittest.TestCase):
         config = mihomo_config([])
         policy_keys = set(config["dns"]["nameserver-policy"])
         self.assertEqual(policy_keys, {"+.edu.cn", "+.lan", "+.home.arpa", "geosite:cn"})
+
+    def test_mihomo_fake_ip_exceptions_always_use_blacklist_mode(self) -> None:
+        for inherited_mode in (None, "whitelist", "rule"):
+            with self.subTest(inherited_mode=inherited_mode):
+                dns = {} if inherited_mode is None else {"fake-ip-filter-mode": inherited_mode}
+                config = mihomo_config([], base_config={"dns": dns})
+                self.assertEqual(config["dns"]["fake-ip-filter-mode"], "blacklist")
+                self.assertIn("+.edu.cn", config["dns"]["fake-ip-filter"])
+                self.assertIn("+.lan", config["dns"]["fake-ip-filter"])
 
     def test_mihomo_inline_home_rejects_hk_promotions_and_information(self) -> None:
         config = mihomo_config(BLOCKED_HOME_NAMES + SAFE_HOME_NAMES + ["普通美国节点"])
@@ -111,6 +121,7 @@ class ResidentialExitTests(unittest.TestCase):
         home = groups["家宽"]
         self.assertEqual(home["use"], ["Home"])
         self.assertNotIn("proxies", home)
+        self.assertEqual(home["empty-fallback"], "REJECT")
         self.assertEqual(config["proxy-providers"]["Home"]["url"], "https://example.com/home-subscription")
         self.assertEqual(groups["AI"]["proxies"][0], "家宽")
         excluded = re.compile(home["exclude-filter"])
@@ -121,17 +132,70 @@ class ResidentialExitTests(unittest.TestCase):
             with self.subTest(allowed=name):
                 self.assertIsNone(excluded.search("Home｜" + name))
 
-    def test_mihomo_without_eligible_home_uses_non_hk_regions_without_cycle(self) -> None:
-        for names in ([], BLOCKED_HOME_NAMES + ["普通美国节点"]):
-            with self.subTest(names=names):
+    def test_mihomo_without_home_uses_present_regions_or_reject_without_cycle(self) -> None:
+        cases = (
+            ([], ["REJECT"]),
+            (["香港01", "HK Residential"], ["REJECT"]),
+            (LONG_TAIL_NAMES, ["REJECT"]),
+            (INFO_NOISE_NAMES + ["US01 剩余流量", "SG 官网"], ["REJECT"]),
+            (["HK01", "SG01", "KR02"], ["新加坡", "韩国"]),
+            (["TW02", "KR02", "SG01", "JP01", "US01"], ["美国", "日本", "新加坡", "台湾", "韩国"]),
+            (BLOCKED_HOME_NAMES + ["普通美国节点"], ["美国", "日本"]),
+        )
+        for names, expected in cases:
+            with self.subTest(names=names, expected=expected):
                 config = mihomo_config(names)
                 groups = {g["name"]: g for g in config["proxy-groups"]}
+                self.assertEqual(len(groups), 14)
                 self.assertTrue(groups["家宽"]["hidden"])
-                self.assertEqual(groups["家宽"]["proxies"], ["AI"])
-                self.assertEqual(groups["AI"]["proxies"][0], "美国")
+                self.assertEqual(groups["家宽"]["proxies"], expected)
+                self.assertEqual(groups["AI"]["proxies"], expected)
                 self.assertNotIn("家宽", groups["AI"]["proxies"])
-                self.assertNotIn("香港", groups["AI"]["proxies"])
                 self.assertNotIn("proxy-providers", config)
+
+                def visit(name: str, ancestors: set[str]) -> None:
+                    self.assertNotIn(name, ancestors, f"policy group cycle through {name}")
+                    for child in groups[name].get("proxies", []):
+                        if child in groups:
+                            visit(child, ancestors | {name})
+
+                for name in groups:
+                    visit(name, set())
+
+    def test_mihomo_static_candidates_follow_region_filters(self) -> None:
+        for node in ("臺北 BGP", "广日专线", "UnitedStates", "春川 ARM", "獅城 02", "美国01 到期"):
+            with self.subTest(node=node):
+                config = mihomo_config([node])
+                groups = {g["name"]: g for g in config["proxy-groups"]}
+                expected = [
+                    name for name in ("美国", "日本", "新加坡", "台湾", "韩国")
+                    if re.search(groups[name]["filter"], node)
+                    and not re.search(groups[name]["exclude-filter"], node)
+                ] or ["REJECT"]
+                self.assertEqual(groups["AI"]["proxies"], expected)
+                self.assertEqual(groups["家宽"]["proxies"], expected)
+
+    def test_mihomo_inline_home_only_adds_configured_region_alternatives(self) -> None:
+        config = mihomo_config(["SG Residential", "JP01", "香港01"])
+        groups = {g["name"]: g for g in config["proxy-groups"]}
+        self.assertEqual(groups["家宽"]["proxies"], ["SG Residential", "日本", "新加坡"])
+        self.assertEqual(groups["AI"]["proxies"], ["家宽", "日本", "新加坡"])
+
+    def test_mihomo_dynamic_home_and_sensitive_empty_regions_reject(self) -> None:
+        for home_url in ("", "https://example.com/home-subscription"):
+            with self.subTest(home_url=home_url):
+                config = mihomo_config([], home_url)
+                groups = {g["name"]: g for g in config["proxy-groups"]}
+                for region in ("美国", "日本", "新加坡", "台湾", "韩国"):
+                    self.assertEqual(groups[region]["empty-fallback"], "REJECT")
+                    self.assertTrue(groups[region]["include-all-proxies"])
+                    self.assertNotIn("include-all-providers", groups[region])
+                    self.assertNotIn("use", groups[region])
+                if home_url:
+                    self.assertEqual(groups["家宽"]["use"], ["Home"])
+                    self.assertEqual(groups["家宽"]["empty-fallback"], "REJECT")
+                    self.assertNotIn("proxies", groups["家宽"])
+                    self.assertEqual(groups["AI"]["proxies"], ["家宽"])
 
     def test_other_client_home_filters_match_the_exit_contract(self) -> None:
         templates = (

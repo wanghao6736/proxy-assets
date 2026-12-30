@@ -6,13 +6,14 @@
  */
 
 // 可选：填入独立的家宽/纯净专线订阅 URL（原生支持 Clash YAML 或 VLESS/VMess/SS/Trojan Base64 通用订阅）。
-// 公开仓库保持留空 ""（单订阅下自动隐藏「家宽」组并将 AI/支付安全指向非港出口）；
+// 公开仓库保持留空 ""（无合格家宽时隐藏「家宽」，AI/支付各自列出已配置的非港地区，无候选则拒绝）；
 // 本机 FlClash 脚本中填入后自动启用「主订阅 + 家宽专线」双订阅物理隔离。
 const HOME_SUB_URL = "";
 
 function main(config) {
   const INFO_FILTER_BODY = "剩余|流量|到期|续费|应急|官网|套餐|重置|网址|失联";
   const INFO_FILTER = `(?i)${INFO_FILTER_BODY}`;
+  const INFO_FILTER_RE = new RegExp(INFO_FILTER_BODY, "i");
   const RESIDENTIAL_RE = /家宽|住宅|原生|\bisp\b|residential/i;
   const HK_FILTER_BODY = "🇭🇰|港|(?<![a-z])hk(?![a-z])|hong[ ]?kong";
   const HOME_EXCLUDE_BODY = `${HK_FILTER_BODY}|福利|体验|试用|${INFO_FILTER_BODY}`;
@@ -27,12 +28,23 @@ function main(config) {
     { name: "韩国", code: "kr", terms: "🇰🇷|[韩韓][国國]|南[韩韓]|首[尔爾]|春川|korea|seoul" },
   ];
 
-  const regionFilter = (r) => `(?i)${r.terms}|(?<![a-z])${r.code}(?![a-z])`;
+  const regionFilterBody = (r) => `${r.terms}|(?<![a-z])${r.code}(?![a-z])`;
+  const regionFilter = (r) => `(?i)${regionFilterBody(r)}`;
   const REGION_NAMES = REGIONS.map((r) => r.name);
-  const NO_HK_REGIONS = REGION_NAMES.filter((n) => n !== "香港");
+  const NO_HK_REGIONS = REGION_NAMES.filter((name) => name !== "香港");
   const MAIN_REGION_BODY = `${REGIONS.map((r) => r.terms).join("|")}|(?<![a-z])(?:${REGIONS.map((r) => r.code).join("|")})(?![a-z])`;
   const MAIN_REGION_FILTER = `(?i)${MAIN_REGION_BODY}`;
   const uniq = (names) => [...new Set(names)];
+  const nodeNames = (config["proxies"] || [])
+    .map((p) => p && p.name)
+    .filter((n) => typeof n === "string");
+  // 仅判断静态配置中是否有匹配节点，不代表节点在线；select 的顺序不是故障转移。
+  const configuredNoHkRegions = uniq(["美国", "日本", "新加坡", ...NO_HK_REGIONS]).filter((name) => {
+    const region = REGIONS.find((r) => r.name === name);
+    const matchesRegion = new RegExp(regionFilterBody(region), "i");
+    return nodeNames.some((n) => matchesRegion.test(n) && !INFO_FILTER_RE.test(n));
+  });
+  const noHomeChoices = configuredNoHkRegions.length ? configuredNoHkRegions : ["REJECT"];
 
   const homeUrl = HOME_SUB_URL.trim();
   if (homeUrl) {
@@ -53,9 +65,8 @@ function main(config) {
     };
   }
 
-  const inlineHomeNodes = (config["proxies"] || [])
-    .map((p) => p && p.name)
-    .filter((n) => typeof n === "string" && RESIDENTIAL_RE.test(n) && !HOME_EXCLUDE_RE.test(n));
+  const inlineHomeNodes = nodeNames
+    .filter((n) => RESIDENTIAL_RE.test(n) && !HOME_EXCLUDE_RE.test(n));
 
   const hasDedicatedHome = Boolean(homeUrl) || inlineHomeNodes.length > 0;
   const homeGroup = homeUrl
@@ -65,23 +76,24 @@ function main(config) {
         use: ["Home"],
         // 排除家宽订阅中附带的香港节点、福利试用节点及流量提示信息，确保 AI/支付出口纯净
         "exclude-filter": `(?i)${HOME_EXCLUDE_BODY}`,
+        "empty-fallback": "REJECT",
       }
     : inlineHomeNodes.length > 0
       ? {
           name: "家宽",
           type: "select",
-          proxies: uniq([...inlineHomeNodes, "美国", "日本", "新加坡", ...NO_HK_REGIONS]),
+          proxies: uniq([...inlineHomeNodes, ...configuredNoHkRegions]),
         }
       : {
           name: "家宽",
           type: "select",
           hidden: true,
-          proxies: ["AI"],
+          proxies: [...noHomeChoices],
         };
 
   const aiProxies = hasDedicatedHome
-    ? uniq(["家宽", "美国", "日本", "新加坡", ...NO_HK_REGIONS])
-    : uniq(["美国", "日本", "新加坡", ...NO_HK_REGIONS]);
+    ? ["家宽", ...configuredNoHkRegions]
+    : [...noHomeChoices];
 
   config["proxy-groups"] = [
     // ======= 6 个统一业务分流策略组 =======
@@ -128,6 +140,7 @@ function main(config) {
       "include-all-proxies": true,
       filter: regionFilter(r),
       "exclude-filter": INFO_FILTER,
+      ...(r.name !== "香港" ? { "empty-fallback": "REJECT" } : {}),
       interval: 300,
       tolerance: 50,
     })),
@@ -149,6 +162,7 @@ function main(config) {
     "prefer-h3": false,
     "enhanced-mode": "fake-ip",
     "fake-ip-range": "198.18.0.1/16",
+    "fake-ip-filter-mode": "blacklist",
     "fake-ip-filter": [
       "+.lan",
       "+.local",

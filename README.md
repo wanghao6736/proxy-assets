@@ -83,9 +83,13 @@ GitHub Actions 每日北京时间 `07:00` 及 `inputs/` 变更推送后，会将
 
 存在上一版产物时，定时、推送和手动构建均执行变化幅度门禁，删除整个规则文件也会要求复核（Pull Request 仅生成变化对比表供审阅，不因幅度阈值阻断检查）；仅手动明确设置 `force_publish=true` 可跳过该门禁。只有确认 `rules` 分支不存在时才按首次构建处理，查询或拉取基线失败会中止。模板同步检查始终执行。
 
-- **Mihomo / FlClash**：使用 [flclash-mini-academic.ready.js](mihomo/overrides/flclash-mini-academic.ready.js)，或直接参考 `rules` 分支下的 `mihomo/rulesets-mihomo.yaml`（纯域名集已自动优化为 `behavior: domain`）。
+- **Mihomo / FlClash**：使用 [flclash-mini-academic.ready.js](mihomo/overrides/flclash-mini-academic.ready.js)，要求实际 Mihomo 内核 **1.19.27+**（支持 `empty-fallback`，不能仅凭 FlClash 前端版本判断）；或直接参考 `rules` 分支下的 `mihomo/rulesets-mihomo.yaml`（纯域名集已自动优化为 `behavior: domain`）。
 - **Surge**：结合 [profile.example.conf](surge/profile.example.conf) 引用 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/surge/rulesets-surge.conf`。
 - **Quantumult X**：结合 [QuantumultX.conf](quantumult-x/profile/QuantumultX.conf) 或复制 `rules` 分支下的 `quantumult-x/rulesets-quantumult-x.conf` 到 `[filter_remote]` 与 `[filter_local]`（原生三列格式，`opt-parser=false`）。
 - **Loon**：结合 [loon/profile.example.conf](loon/profile.example.conf) 或复制 `rules` 分支下的 `loon/rulesets-loon.conf` 到 `[Remote Rule]` 与 `[Rule]`。
+
+Mihomo 的 AI 与无独立家宽时的家宽组，按美国、日本、新加坡、台湾、韩国顺序保留当前配置中实际存在的地区；无候选则拒绝连接。Home 和非港地区组为空时也拒绝连接，避免默认退化为直连。这里的“存在”只表示节点名称匹配，不代表节点在线或出口位置已验证；`select` 不自动故障转移，已保存的手动选择仍可能恢复。两组选择相互独立，但引用同一个地区测速组时仍会共享该组出口，因此不保证支付 IP 固定。DNS 覆写显式采用 `blacklist` 过滤模式。
+
+QX 为 `*.edu.cn`、`*.lan`、`*.home.arpa` 增加定向系统 DNS，保留全局 DoH 和 `no-system`，并补充内网真实 IP 例外。UDP 继续丢弃 `443, QUIC`，不再按协议名全局丢弃 STUN；目的端口为 UDP 443 的 STUN 仍会被丢弃。ICMP 拒绝有助于应用尽快失败或回退，但不保证所有应用均支持 TCP 回退。校园双视图、语音通话及网络切换需在目标设备上验证。
 
 静态构建通过不代表设备已加载最新规则，也不构成“无 DNS 泄漏”保证。实机验收应检查缓存格式与版本、代表性业务规则命中、策略最终出口，以及 DNS 是否按预期接管和加密；校园/局域网系统 DNS 等明确例外、IPv6 和网络切换需单独记录。规则订阅更新不会自动同步完整 profile 的 DNS 与策略配置。
