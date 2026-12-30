@@ -74,7 +74,23 @@ GoogleCAPTCHA 的固定来源及修改说明见 [共用 JS 文件头](../rewrite
 
 受控回放通过 CLI 临时脚本引擎执行，没有安装测试响应规则或写入持久设置；真实搜索没有自然触发验证码。这些结果不代表自然验证码、全设备断网或 Loon 已完成端到端验证。QX 延用上面的历史验收，本轮没有再次导入。
 
-构建改为 `rewrites/modules.mjs` 显式清单，包版本独立于模块版本；支持共享一份 JS 的多个执行引用和零 JS 原生模块。当前发布范围只有 GoogleCAPTCHA；原生模块仅作为临时测试样例，不新增接管对象。构建必须先通过离线测试与 Surge CLI 检查再替换候选包，缺少 CLI 会中止。51 项重写测试、Surge CLI 原生模块正例/错误规则负例和两种候选包检查通过；原有分流 78 项测试及输入检查通过。源码与产物检查未发现敏感文件，实机备份与原始日志均被忽略。远端发布核验完成后补记提交与地址。
+构建改为 `rewrites/modules.mjs` 显式清单，包版本独立于模块版本；支持共享一份 JS 的多个执行引用和零 JS 原生模块。当前发布范围只有 GoogleCAPTCHA；原生模块仅作为临时测试样例，不新增接管对象。构建必须先通过离线测试与 Surge CLI 检查再替换候选包，缺少 CLI 会中止。51 项重写测试、Surge CLI 原生模块正例/错误规则负例和两种候选包检查通过；原有分流 78 项测试及输入检查通过。源码与产物检查未发现敏感文件，实机备份与原始日志均被忽略。
+
+### RW-01：0.1.1 发布记录
+
+源码提交 [`22b0351`](https://github.com/wanghao6736/proxy-assets/commit/22b0351c2878bf478ded97f0725b9535ce8494c4) 已推送到 `main`，由干净源码构建，MANIFEST 中 `source.dirty` 为 `false`。产物提交 [`d76ebcb`](https://github.com/wanghao6736/proxy-assets/commit/d76ebcb60d70ca6e5f23b692ef213cbabfd66651) 包含共用 JS、三端配置、LICENSE 和 MANIFEST，共 6 个文件。
+
+先推送不可变标签 [`rewrites-v0.1.1`](https://github.com/wanghao6736/proxy-assets/tree/rewrites-v0.1.1)，逐项下载并核对六个文件的 SHA-256 后，再建立 [`rewrites`](https://github.com/wanghao6736/proxy-assets/tree/rewrites) 稳定分支；稳定分支六个文件也全部核对一致。本轮未修改 `rules` 发布流程。
+
+| 客户端 | 稳定订阅入口 |
+| --- | --- |
+| Surge | [google-captcha.sgmodule](https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/surge/modules/google-captcha.sgmodule) |
+| Quantumult X | [google-captcha.snippet](https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/quantumult-x/rewrite/google-captcha.snippet) |
+| Loon | [google-captcha.plugin](https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/loon/plugins/google-captcha.plugin) |
+
+三端执行引用均指向 [标签内共用 JS](https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.1.1/js/google-captcha.js)，SHA-256 为 `3247f1f71cc5f783ccde337c5b182b32e44295ed0fdb7559010ffabc911ec9bc`。
+
+Surge 已将本地测试模块替换为经过远程摘要校验的 release 模块副本；模块仍为本地安装，不会自动更新稳定订阅，JS 使用不可变远程地址。CLI 确认远程脚本资源 ready，再次通过代理发送真实搜索 GET，得到 200 HTML，logbook 确认脚本正常完成。测试前后基础 profile 字节、功能开关、策略选择及所有原有模块状态一致，仅新增启用 GoogleCAPTCHA；无用本地测试 JS 已移入备份。回退时通过 CLI 停用 `GoogleCAPTCHA` 即恢复原有效配置，无需覆盖基础 profile 或证书。
 
 ## 有明确触发条件再处理
 
