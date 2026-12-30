@@ -7,10 +7,13 @@ import json
 from pathlib import Path
 import sys
 
-from .compiler import build_manifest_json, compile_all, write_outputs
+from .algebra import apply_patches, subtract_rules
+from .compiler import build_manifest_json, compile_all, sync_output_dir
 from .fetcher import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, LOCAL_PREFIX, resolve_local_source
-from .guards import GuardError, evaluate_drift
+from .guards import GuardError, check_broad_poison, evaluate_drift
+from .models import PatchEntry, RuleIR
 from .parsers import RuleParseError, load_manifest, parse_patch_file, parse_source_rules
+from .targets import TARGETS
 from .templates import sync_templates
 
 
@@ -27,17 +30,27 @@ def _cmd_check(args: argparse.Namespace) -> int:
     referenced_local_paths: set[Path] = set()
     local_rule_count = 0
     for rs in manifest.rulesets:
-        for src in (*rs.sources, *rs.exclude_sources):
-            if src.uri.startswith(LOCAL_PREFIX):
-                local_path = resolve_local_source(inputs_dir, src.uri)
-                referenced_local_paths.add(local_path)
-                parsed, _ = parse_source_rules(
-                    local_path.read_text(encoding="utf-8"),
-                    src,
-                    strict=True,
-                    allow_kinds=rs.allow_kinds if src in rs.sources else None,
-                )
-                local_rule_count += len(parsed)
+        local_rules: list[RuleIR] = []
+        local_exclusions: list[RuleIR] = []
+        for sources, collected, allow_kinds in (
+            (rs.sources, local_rules, rs.allow_kinds),
+            (rs.exclude_sources, local_exclusions, None),
+        ):
+            for src in sources:
+                if src.uri.startswith(LOCAL_PREFIX):
+                    local_path = resolve_local_source(inputs_dir, src.uri)
+                    referenced_local_paths.add(local_path)
+                    parsed, _ = parse_source_rules(
+                        local_path.read_text(encoding="utf-8"),
+                        src,
+                        strict=True,
+                        allow_kinds=allow_kinds,
+                    )
+                    collected.extend(parsed)
+                    local_rule_count += len(parsed)
+        # Only available local exclusions can remove rules during an offline check.
+        remaining, _ = subtract_rules(local_rules, local_exclusions)
+        check_broad_poison(rs.name, remaining)
 
     if domains_dir.is_dir():
         for path in sorted(domains_dir.glob("*.list")):
@@ -47,14 +60,21 @@ def _cmd_check(args: argparse.Namespace) -> int:
                 )
 
     patch_count = 0
+    shared_patches: dict[str, list[PatchEntry]] = {rs.name: [] for rs in manifest.rulesets}
     if shared_dir.is_dir():
         for path in sorted(shared_dir.glob("*.list")):
             if path.stem not in known_sets:
                 raise RuleParseError(
                     f"{path}: orphan shared patch (not declared in manifest.yaml)"
                 )
-            patch_count += len(parse_patch_file(path))
+            entries = parse_patch_file(path)
+            shared_patches[path.stem] = entries
+            patch_count += len(entries)
 
+    client_patches: dict[str, dict[str, list[PatchEntry]]] = {
+        rs.name: {name: [] for name in manifest.clients}
+        for rs in manifest.rulesets
+    }
     if clients_dir.is_dir():
         for client_subdir in sorted(clients_dir.iterdir()):
             if not client_subdir.is_dir():
@@ -68,7 +88,30 @@ def _cmd_check(args: argparse.Namespace) -> int:
                     raise RuleParseError(
                         f"{path}: orphan client patch (not declared in manifest.yaml)"
                     )
-                patch_count += len(parse_patch_file(path))
+                entries = parse_patch_file(path)
+                client_patches[path.stem][client_subdir.name] = entries
+                patch_count += len(entries)
+
+    for rs in manifest.rulesets:
+        effective_any = False
+        for t_name in manifest.clients:
+            patched, pinned_keys, _, _ = apply_patches(
+                [],
+                [*shared_patches[rs.name], *client_patches[rs.name][t_name]],
+            )
+            if patched:
+                effective_any = True
+            if rs.allow_kinds is not None:
+                disallowed = [r for r in patched if r.key() in pinned_keys and r.kind not in rs.allow_kinds]
+                if disallowed:
+                    bad = disallowed[0].format_classical(include_no_resolve=False)
+                    raise ValueError(
+                        f"[{t_name}/{rs.name}] Custom patch rule {bad!r} violates "
+                        f"allow_kinds {[k.value for k in sorted(rs.allow_kinds)]}"
+                    )
+            check_broad_poison(f"{t_name}/{rs.name}", patched)
+        if not rs.sources and not effective_any:
+            raise GuardError(f"[{rs.name}] Ruleset has no sources or effective patch rules")
 
     print(
         f"✅ Checked {manifest_path}: {len(manifest.rulesets)} rulesets, "
@@ -113,7 +156,11 @@ def _cmd_build(args: argparse.Namespace) -> int:
         degraded_sources=result.degraded_sources,
     )
 
-    write_outputs(out_dir, merged_files)
+    sync_output_dir(
+        out_dir,
+        merged_files,
+        targets=result.artifacts.keys() if args.target else TARGETS.keys(),
+    )
 
     # Print concise summary per target
     for t_name, bundle in result.artifacts.items():

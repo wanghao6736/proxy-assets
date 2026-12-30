@@ -81,7 +81,7 @@ python3 -m rulebuild sync-templates --artifacts-dir dist --repo-dir . --check
 
 GitHub Actions 每日北京时间 `07:00` 及 `inputs/` 变更推送后，会将最新编译通过安全与稳定性门禁的四端规则和配套绑定片段发布到独立的 **`rules` 分支**（保持 `main` 分支轻量无历史体积膨胀）：
 
-存在上一版产物时，定时、推送和手动构建均执行变化幅度门禁，删除整个规则文件也会要求复核；仅手动明确设置 `force_publish=true` 可跳过该门禁。只有确认 `rules` 分支不存在时才按首次构建处理，查询或拉取基线失败会中止。模板同步检查始终执行。
+存在上一版产物时，定时、推送和手动构建均执行变化幅度门禁，删除整个规则文件也会要求复核（Pull Request 仅生成变化对比表供审阅，不因幅度阈值阻断检查）；仅手动明确设置 `force_publish=true` 可跳过该门禁。只有确认 `rules` 分支不存在时才按首次构建处理，查询或拉取基线失败会中止。模板同步检查始终执行。
 
 - **Mihomo / FlClash**：使用 [flclash-mini-academic.ready.js](mihomo/overrides/flclash-mini-academic.ready.js)，或直接参考 `rules` 分支下的 `mihomo/rulesets-mihomo.yaml`（纯域名集已自动优化为 `behavior: domain`）。
 - **Surge**：结合 [profile.example.conf](surge/profile.example.conf) 引用 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules/surge/rulesets-surge.conf`。

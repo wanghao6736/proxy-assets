@@ -87,6 +87,7 @@ jobs:
       - name: Compile four-client rulesets and evaluate stability
         id: compile
         env:
+          EVENT_NAME: ${{ github.event_name }}
           FORCE_PUBLISH: ${{ inputs.force_publish == true && '1' || '0' }}
         run: |
           ARGS=(
@@ -98,7 +99,7 @@ jobs:
           )
           if [ -d "_baseline" ]; then
             ARGS+=(--baseline-dir _baseline)
-            if [ "$FORCE_PUBLISH" != "1" ]; then
+            if [ "${EVENT_NAME:-push}" != "pull_request" ] && [ "${FORCE_PUBLISH:-0}" != "1" ]; then
               ARGS+=(--fail-on-drift)
             fi
           fi
@@ -131,19 +132,19 @@ jobs:
           # If baseline exists and no .list or binding content changed, skip push
           if [ -d "_baseline" ]; then
             CHANGED=0
-            for f in $(cd dist && find . -type f ! -name 'MANIFEST.json' | sed 's|^\./||'); do
+            while IFS= read -r f; do
               if [ ! -f "_baseline/$f" ] || ! cmp -s "dist/$f" "_baseline/$f"; then
                 CHANGED=1
                 break
               fi
-            done
+            done < <(cd dist && find . -type f ! -name 'MANIFEST.json' | sed 's|^\./||')
             if [ "$CHANGED" -eq 0 ]; then
-              for f in $(cd _baseline && find . -type f ! -path './.git' ! -path './.git/*' ! -name 'MANIFEST.json' | sed 's|^\./||'); do
+              while IFS= read -r f; do
                 if [ ! -f "dist/$f" ]; then
                   CHANGED=1
                   break
                 fi
-              done
+              done < <(cd _baseline && find . -type f ! -path './.git' ! -path './.git/*' ! -name 'MANIFEST.json' | sed 's|^\./||')
             fi
             if [ "$CHANGED" -eq 0 ]; then
               echo "All rulesets and bindings are byte-identical to origin/rules; skipping push."

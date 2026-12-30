@@ -7,10 +7,10 @@
 !DOMAIN-SUFFIX,servicewechat.com
 
 # 保护腾讯视频播放鉴权与微博客户端必要接口
--DOMAIN,fairplay.l.qq.com
--DOMAIN,livew.l.qq.com
--DOMAIN,vd.l.qq.com
--DOMAIN,vi.l.qq.com
--DOMAIN,sdkapp.uve.weibo.com
--DOMAIN-SUFFIX,sdkapp.uve.weibo.com
+!DOMAIN-SUFFIX,fairplay.l.qq.com
+!DOMAIN-SUFFIX,livew.l.qq.com
+!DOMAIN-SUFFIX,vd.l.qq.com
+!DOMAIN-SUFFIX,vi.l.qq.com
+!DOMAIN-SUFFIX,sdkapp.uve.weibo.com
+-DOMAIN,l.qq.com
 -DOMAIN-SUFFIX,l.qq.com

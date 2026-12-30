@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 import datetime as dt
 import hashlib
 import json
@@ -55,13 +55,17 @@ def _precompile_upstream(
     spec: RulesetSpec,
     fetched: dict[str, str],
     skipped_totals: dict[str, int],
-) -> tuple[list[RuleIR], int, int]:
+    *,
+    strict_fetch: bool = True,
+) -> tuple[list[RuleIR], int, int, bool]:
     """Ingest, deduplicate, subtract exclusions, and poison-check upstream rules once."""
     included_groups: list[RuleIR] = []
+    fetched_source = False
     for src in spec.sources:
         body = fetched.get(src.uri)
         if body is None:
             continue
+        fetched_source = True
         is_local = src.uri.startswith("local:")
         rules, skipped = parse_source_rules(
             body,
@@ -74,7 +78,8 @@ def _precompile_upstream(
         included_groups.extend(rules)
 
     raw_count = len(included_groups)
-    if spec.sources and not included_groups:
+    allow_empty_upstream = not strict_fetch and not fetched_source
+    if spec.sources and not included_groups and not allow_empty_upstream:
         raise GuardError(f"[{spec.name}] Upstream sources produced no accepted rules")
     deduped = dedup_preserve_order(included_groups)
 
@@ -89,7 +94,7 @@ def _precompile_upstream(
     after_sub, excluded_count = subtract_rules(deduped, excluded_rules)
     check_broad_poison(spec.name, after_sub)
 
-    return after_sub, raw_count, excluded_count
+    return after_sub, raw_count, excluded_count, allow_empty_upstream
 
 
 def compile_all(
@@ -147,12 +152,17 @@ def compile_all(
 
     # 2. Pre-parse upstream sources once, preserving rules needed by later patches
     skipped_upstream: dict[str, int] = {}
-    upstream_cache: dict[str, tuple[list[RuleIR], int, int]] = {}
+    upstream_cache: dict[str, tuple[list[RuleIR], int, int, bool]] = {}
     shared_patches: dict[str, list[PatchEntry]] = {}
     client_patches: dict[str, dict[str, list[PatchEntry]]] = {}
 
     for rs in manifest.rulesets:
-        upstream_cache[rs.name] = _precompile_upstream(rs, fetched, skipped_upstream)
+        upstream_cache[rs.name] = _precompile_upstream(
+            rs,
+            fetched,
+            skipped_upstream,
+            strict_fetch=strict_fetch,
+        )
         shared_patches[rs.name] = parse_patch_file(inputs_dir / "shared" / f"{rs.name}.list")
         client_patches[rs.name] = {
             name: parse_patch_file(inputs_dir / "clients" / name / f"{rs.name}.list")
@@ -175,14 +185,14 @@ def compile_all(
         prior_rules: list[RuleIR] = []
 
         for rs in manifest.rulesets:
-            base_rules, raw_count, excluded_count = upstream_cache[rs.name]
+            base_rules, raw_count, excluded_count, allow_empty_upstream = upstream_cache[rs.name]
             client_patch = client_patches[rs.name][t_name]
             combined_patches = [*shared_patches[rs.name], *client_patch]
             patched, pinned_keys, added_cnt, removed_cnt = apply_patches(
                 base_rules,
                 combined_patches,
             )
-            if not patched and (rs.sources or combined_patches):
+            if not patched and rs.sources and not allow_empty_upstream:
                 raise GuardError(f"[{t_name}/{rs.name}] Ruleset is empty after source exclusions and patches")
 
             if rs.allow_kinds is not None:
@@ -243,7 +253,7 @@ def compile_all(
             )
 
         if t_name == "quantumult-x":
-            specificity_warnings.extend(audit_qx_specificity_parity(compiled_list))
+            specificity_warnings.extend(audit_qx_specificity_parity(compiled_list, client_spec))
 
         target_files: dict[str, str] = {}
         for cs in compiled_list:
@@ -322,3 +332,30 @@ def write_outputs(out_dir: Path, files: dict[str, str]) -> None:
         tmp = dest.with_suffix(dest.suffix + ".tmp")
         tmp.write_text(content, encoding="utf-8")
         tmp.replace(dest)
+
+
+def sync_output_dir(out_dir: Path, files: dict[str, str], *, targets: Iterable[str]) -> None:
+    """Atomically write ``files`` into ``out_dir`` and prune stale generated files for ``targets``."""
+    write_outputs(out_dir, files)
+    expected = set(files)
+    for t_name in targets:
+        t_dir = out_dir / t_name
+        if not t_dir.is_dir():
+            continue
+        rules_dir = t_dir / "rules"
+        if rules_dir.is_dir():
+            for candidate in sorted(rules_dir.rglob("*"), reverse=True):
+                if candidate.is_file():
+                    rel = candidate.relative_to(out_dir).as_posix()
+                    if rel not in expected:
+                        candidate.unlink()
+                elif candidate.is_dir():
+                    try:
+                        candidate.rmdir()
+                    except OSError:
+                        pass
+        for binding in sorted(t_dir.glob("rulesets-*")):
+            if binding.is_file():
+                rel = binding.relative_to(out_dir).as_posix()
+                if rel not in expected:
+                    binding.unlink()

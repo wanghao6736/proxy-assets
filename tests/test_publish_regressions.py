@@ -119,6 +119,48 @@ class WorkflowRegressionTests(unittest.TestCase):
                 log = (root / "git.log").read_text() if (root / "git.log").is_file() else ""
                 self.assertEqual(any(call.startswith("push ") for call in log.splitlines()), change != "none")
 
+    def test_pull_request_reports_drift_without_blocking_while_publish_events_gate(self) -> None:
+        cases = (
+            ("pull_request", "0", False),
+            ("push", "0", True),
+            ("schedule", "0", True),
+            ("workflow_dispatch", "0", True),
+            ("workflow_dispatch", "1", False),
+        )
+        for event_name, force_publish, expect_fail_flag in cases:
+            with self.subTest(event=event_name, force=force_publish), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "_baseline").mkdir()
+                bin_dir = root / "bin"
+                bin_dir.mkdir()
+                fake_rulebuild = bin_dir / "rulebuild"
+                fake_rulebuild.write_text(
+                    '#!/bin/sh\n'
+                    'printf "%s\\n" "$*" > "$RULEBUILD_LOG"\n'
+                    'mkdir -p _report\n'
+                    'printf "### Summary\\n" > _report/report.md\n'
+                    'for arg in "$@"; do\n'
+                    '  if [ "$arg" = "--fail-on-drift" ]; then exit 2; fi\n'
+                    'done\n'
+                    'exit 0\n',
+                    encoding="utf-8",
+                )
+                fake_rulebuild.chmod(0o755)
+                summary = root / "summary.md"
+                result = self.run_step(
+                    "--report-md _report/report.md",
+                    root,
+                    EVENT_NAME=event_name,
+                    FORCE_PUBLISH=force_publish,
+                    RULEBUILD_LOG=str(root / "rulebuild.log"),
+                    GITHUB_STEP_SUMMARY=str(summary),
+                )
+                args_logged = (root / "rulebuild.log").read_text(encoding="utf-8")
+                self.assertIn("--baseline-dir _baseline", args_logged)
+                self.assertEqual("--fail-on-drift" in args_logged, expect_fail_flag)
+                self.assertEqual(result.returncode, 2 if expect_fail_flag else 0)
+                self.assertIn("### Summary", summary.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

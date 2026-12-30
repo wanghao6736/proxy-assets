@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections.abc import Iterable, Sequence
+from fnmatch import fnmatchcase
 import ipaddress
 
 from .models import PatchEntry, RuleIR, RuleKind
@@ -38,6 +39,7 @@ class RuleIndex:
         self.exact_domains: set[str] = set()
         self.suffixes: set[str] = set()
         self.keywords: tuple[str, ...] = ()
+        self.wildcards_by_arity: dict[int, list[tuple[str, ...]]] = {}
         self.other_keys: set[tuple[RuleKind, str]] = set()
 
         kw_set: set[str] = set()
@@ -51,6 +53,12 @@ class RuleIndex:
                 self.suffixes.add(rule.value)
             elif rule.kind is RuleKind.DOMAIN_KEYWORD:
                 kw_set.add(rule.value)
+            elif rule.kind is RuleKind.DOMAIN_WILDCARD:
+                self.other_keys.add(rule.key())
+                pat_labels = tuple(rule.value.split("."))
+                buckets = self.wildcards_by_arity.setdefault(len(pat_labels), [])
+                if pat_labels not in buckets:
+                    buckets.append(pat_labels)
             elif rule.kind is RuleKind.IP_CIDR:
                 _, lo, hi = _cidr_bounds(rule.kind, rule.value)
                 raw_v4.append((lo, hi))
@@ -84,8 +92,24 @@ class RuleIndex:
                 return True
         return False
 
+    def _domain_covered_by_wildcard(self, domain: str) -> bool:
+        if not self.wildcards_by_arity:
+            return False
+        labels = domain.split(".")
+        patterns = self.wildcards_by_arity.get(len(labels))
+        if not patterns:
+            return False
+        return any(
+            all(fnmatchcase(lbl, pat) for lbl, pat in zip(labels, pat_labels))
+            for pat_labels in patterns
+        )
+
     def _wildcard_covered(self, pattern: str) -> bool:
         labels = pattern.split(".")
+        for pat_labels in self.wildcards_by_arity.get(len(labels), ()):
+            if all(pat == "*" or pat == cand for cand, pat in zip(labels, pat_labels)):
+                return True
+
         wildcard_seen = False
         trailing_start = len(labels)
         for idx in range(len(labels) - 1, -1, -1):
@@ -128,6 +152,7 @@ class RuleIndex:
                 val in self.exact_domains
                 or self._domain_covered_by_suffix(val)
                 or self._covered_by_keyword(val)
+                or self._domain_covered_by_wildcard(val)
             )
 
         if kind is RuleKind.DOMAIN_SUFFIX:
@@ -280,13 +305,14 @@ def apply_patches(
         if entry.op == "add":
             already_present = any(r.key() == key for r in current) or key in pinned
             pinned[key] = entry.rule
+            current = [r for r in current if r.key() != key]
             if not already_present:
                 added_count += 1
         elif entry.op == "remove":
-            before_len = len(current) + (1 if key in pinned else 0)
+            before_len = len(current) + len(pinned)
             pinned.pop(key, None)
             current = [r for r in current if r.key() != key]
-            removed_count += before_len - (len(current))
+            removed_count += before_len - (len(current) + len(pinned))
         elif entry.op == "remove_subsumed":
             sub_idx = RuleIndex([entry.rule])
             before_len = len(current) + len(pinned)
@@ -296,5 +322,5 @@ def apply_patches(
 
     # Pinned custom rules come first, followed by remaining upstream rules
     pinned_keys = frozenset(pinned.keys())
-    combined = list(pinned.values()) + [r for r in current if r.key() not in pinned_keys]
+    combined = list(pinned.values()) + current
     return combined, pinned_keys, added_count, removed_count

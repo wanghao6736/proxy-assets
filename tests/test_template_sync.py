@@ -71,6 +71,16 @@ class TemplateSyncTests(unittest.TestCase):
                 self.assertIn(field, new_ai)
         self.assertIn("update-interval=3600", qx)
 
+        # Compact commas without spaces in QuantumultX.conf still preserve tag and img-url cleanly.
+        compact_qx = qx.replace(", tag=AI 服务, ", ",tag=AI自定义,").replace(", img-url=", ",img-url=")
+        (self.repo / qx_rel).write_text(compact_qx, encoding="utf-8")
+        sync_templates(self.repo, self.artifacts)
+        resynced_ai = next(
+            line for line in (self.repo / qx_rel).read_text(encoding="utf-8").splitlines() if "/AI.list," in line
+        )
+        self.assertIn("tag=AI自定义, ", resynced_ai)
+        self.assertIn("img-url=https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/mini/Bot.png", resynced_ai)
+
     def test_rule_type_change_requires_sync_and_changes_mihomo_format(self) -> None:
         self.build()
         sync_templates(self.repo, self.artifacts)

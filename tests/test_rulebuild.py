@@ -97,6 +97,7 @@ class AlgebraAndSubsumptionTests(unittest.TestCase):
             RuleIR(RuleKind.DOMAIN_SUFFIX, "wiley.com"),
             RuleIR(RuleKind.DOMAIN, "exact.only.org"),
             RuleIR(RuleKind.DOMAIN_KEYWORD, "spotify"),
+            RuleIR(RuleKind.DOMAIN_WILDCARD, "*.cdn.example.net"),
             # Two adjacent /9 blocks coalesce to cover the entire 10.0.0.0/8
             RuleIR(RuleKind.IP_CIDR, "10.0.0.0/9"),
             RuleIR(RuleKind.IP_CIDR, "10.128.0.0/9"),
@@ -112,6 +113,11 @@ class AlgebraAndSubsumptionTests(unittest.TestCase):
         # Suffix covers wildcard beneath it, while exact host does not
         self.assertTrue(idx.subsumes(RuleIR(RuleKind.DOMAIN_WILDCARD, "*.wiley.com")))
         self.assertFalse(idx.subsumes(RuleIR(RuleKind.DOMAIN_WILDCARD, "*.exact.only.org")))
+        # Wildcard covers single-label domain/narrower wildcard across all 4 cores, not multi-label
+        self.assertTrue(idx.subsumes(RuleIR(RuleKind.DOMAIN, "edge1.cdn.example.net")))
+        self.assertTrue(idx.subsumes(RuleIR(RuleKind.DOMAIN_WILDCARD, "edge*.cdn.example.net")))
+        self.assertFalse(idx.subsumes(RuleIR(RuleKind.DOMAIN, "a.b.cdn.example.net")))
+        self.assertFalse(idx.subsumes(RuleIR(RuleKind.DOMAIN, "cdn.example.net")))
         # Coalesced CIDR check
         self.assertTrue(idx.subsumes(RuleIR(RuleKind.IP_CIDR, "10.0.0.0/8")))
         self.assertFalse(idx.subsumes(RuleIR(RuleKind.IP_CIDR, "192.168.0.0/16")))
@@ -177,6 +183,15 @@ class AlgebraAndSubsumptionTests(unittest.TestCase):
                 RuleIR(RuleKind.DOMAIN, "real-ad.example.com"),
             ],
         )
+
+        # Re-pinning an upstream rule and later removing it counts as 1 logical removal, not 2.
+        base_dup = [RuleIR(RuleKind.DOMAIN, "dup.example.com")]
+        patches_dup = [
+            PatchEntry("add", RuleIR(RuleKind.DOMAIN, "dup.example.com")),
+            PatchEntry("remove", RuleIR(RuleKind.DOMAIN, "dup.example.com")),
+        ]
+        out_dup, pinned_dup, add_dup, rem_dup = apply_patches(base_dup, patches_dup)
+        self.assertEqual((out_dup, pinned_dup, add_dup, rem_dup), ([], frozenset(), 0, 1))
 
 
 class PipelineAndGuardsTests(unittest.TestCase):
@@ -318,6 +333,110 @@ rulesets:
         self.assertEqual(len(warnings), 1)
         self.assertIn("DOMAIN-KEYWORD,youtube", warnings[0])
 
+        # Disjoint exact domains are safe; a keyword can still match a wildcard's free label.
+        wc_earlier = CompiledRuleset(
+            spec=RulesetSpec(name="Streaming", policy="streaming", sources=()),
+            rules=(RuleIR(RuleKind.DOMAIN_WILDCARD, "*.googlevideo.com"),),
+            no_resolve=False,
+            stats=RulesetStats(name="Streaming", policy_key="streaming"),
+        )
+        exact_later = CompiledRuleset(
+            spec=RulesetSpec(name="Proxy", policy="proxy", sources=()),
+            rules=(RuleIR(RuleKind.DOMAIN, "other.example.com"),),
+            no_resolve=False,
+            stats=RulesetStats(name="Proxy", policy_key="proxy"),
+        )
+        wc_later = CompiledRuleset(
+            spec=RulesetSpec(name="ProxyWildcard", policy="proxy", sources=()),
+            rules=(RuleIR(RuleKind.DOMAIN_WILDCARD, "*.googleapis.com"),),
+            no_resolve=False,
+            stats=RulesetStats(name="ProxyWildcard", policy_key="proxy"),
+        )
+        self.assertEqual(audit_qx_specificity_parity([wc_earlier, exact_later]), [])
+        self.assertEqual(len(audit_qx_specificity_parity([earlier, wc_later])), 1)
+
+        # Logical policies that resolve to the same QX target policy do not conflict.
+        qx_client = ClientSpec(
+            "quantumult-x", "通用", "direct", None, {"apple": "direct", "direct": "direct"}
+        )
+        apple_set = CompiledRuleset(
+            spec=RulesetSpec(name="Apple", policy="apple", sources=()),
+            rules=(RuleIR(RuleKind.DOMAIN_KEYWORD, "apple"),),
+            no_resolve=False,
+            stats=RulesetStats(name="Apple", policy_key="apple"),
+        )
+        china_set = CompiledRuleset(
+            spec=RulesetSpec(name="China", policy="direct", sources=()),
+            rules=(RuleIR(RuleKind.DOMAIN_SUFFIX, "cn"),),
+            no_resolve=False,
+            stats=RulesetStats(name="China", policy_key="direct"),
+        )
+        self.assertEqual(audit_qx_specificity_parity([apple_set, china_set], qx_client), [])
+
+    def test_qx_specificity_guard_checks_host_intersections(self) -> None:
+        cases = (
+            ("DOMAIN-WILDCARD", "*.googlevideo.com", "DOMAIN", "other.example.com", False),
+            ("DOMAIN-KEYWORD", "youtube", "DOMAIN", "other.example.com", False),
+            ("DOMAIN-WILDCARD", "*.googlevideo.com", "DOMAIN", "edge.googlevideo.com", True),
+            ("DOMAIN-WILDCARD", "*.googlevideo.com", "DOMAIN", "cdn.a.googlevideo.com", True),
+            ("DOMAIN-KEYWORD", "youtube", "DOMAIN", "youtube.googleapis.com", True),
+            ("DOMAIN-WILDCARD", "*.googlevideo.com", "DOMAIN-SUFFIX", "googleapis.com", False),
+            ("DOMAIN-WILDCARD", "?example.com", "DOMAIN-SUFFIX", "example.com", False),
+            ("DOMAIN-WILDCARD", "??.example.com", "DOMAIN-SUFFIX", "example.com", True),
+            ("DOMAIN-WILDCARD", "*.googlevideo.com", "DOMAIN-SUFFIX", "googlevideo.com", True),
+            ("DOMAIN-WILDCARD", "api.*", "DOMAIN-SUFFIX", "example.com", True),
+            ("DOMAIN-WILDCARD", "example.*", "DOMAIN-SUFFIX", "example.com", True),
+            ("DOMAIN-KEYWORD", "youtube", "DOMAIN-SUFFIX", "googleapis.com", True),
+            ("DOMAIN-KEYWORD", "youtube", "DOMAIN-WILDCARD", "*.googleapis.com", True),
+            ("DOMAIN-KEYWORD", "youtube", "DOMAIN-WILDCARD", "??.example.com", False),
+            ("DOMAIN-KEYWORD", "apple", "DOMAIN-WILDCARD", "a?ple.example.com", True),
+            ("DOMAIN-KEYWORD", "apple", "DOMAIN-WILDCARD", "app*le.example.com", True),
+        )
+        for earlier_kind, earlier_value, later_kind, later_value, conflict in cases:
+            with self.subTest(earlier=earlier_value, later=(later_kind, later_value)):
+                sets = [
+                    CompiledRuleset(
+                        spec=RulesetSpec(name=name, policy=policy, sources=()),
+                        rules=(RuleIR(RuleKind(kind), value),),
+                        no_resolve=False,
+                        stats=RulesetStats(name=name, policy_key=policy),
+                    )
+                    for name, policy, kind, value in (
+                        ("Earlier", "streaming", earlier_kind, earlier_value),
+                        ("Later", "proxy", later_kind, later_value),
+                    )
+                ]
+                self.assertEqual(len(audit_qx_specificity_parity(sets)), int(conflict))
+                # An unrelated exact rule must not hide an overlap with a later suffix/wildcard.
+                sets[1].rules += (RuleIR(RuleKind.DOMAIN, "unrelated.invalid"),)
+                self.assertEqual(len(audit_qx_specificity_parity(sets)), int(conflict))
+
+    def test_qx_disjoint_rules_survive_compilation_and_shadowed_exact_rules_are_pruned(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "manifest.yaml").write_text(yaml.safe_dump({
+                "version": 1,
+                "hosting": {"base_url": "https://example.com/rules"},
+                "clients": {
+                    name: {"final": "Proxy", "policies": {"streaming": "Streaming", "proxy": "Proxy"}}
+                    for name in ("mihomo", "surge", "quantumult-x", "loon")
+                },
+                "rulesets": [
+                    {"name": "Earlier", "policy": "streaming", "sources": ["earlier"]},
+                    {"name": "Later", "policy": "proxy", "sources": ["later"]},
+                ],
+            }), encoding="utf-8")
+            for domain, pruned in (("other.example.com", 0), ("edge.googlevideo.com", 1)):
+                with self.subTest(domain=domain):
+                    _, result = compile_all(root, prefetched={
+                        "earlier": "DOMAIN-WILDCARD,*.googlevideo.com\n",
+                        "later": f"DOMAIN,{domain}\n",
+                    })
+                    self.assertEqual(result.specificity_warnings, [])
+                    for bundle in result.artifacts.values():
+                        self.assertEqual(bundle.stats[1].pruned_shadowed, pruned)
+                        self.assertEqual(bundle.stats[1].final_count, 1 - pruned)
+
     def test_security_and_poison_guards(self) -> None:
         with self.assertRaises(GuardError):
             check_privacy("surge/rules/AI.list", "DOMAIN,a.com\n# /Users/alice/secret\n")
@@ -370,18 +489,65 @@ rulesets:
             (root / "domains" / "Unused.list").write_text("DOMAIN,a.com\n", encoding="utf-8")
             with self.assertRaises(RuleParseError):
                 _cmd_check(argparse.Namespace(inputs_dir=root))
+            (root / "domains" / "Unused.list").unlink()
+
+            # Offline check also enforces allow_kinds and poison guards on custom patches
+            (root / "manifest.yaml").write_text(
+                (root / "manifest.yaml").read_text(encoding="utf-8")
+                + "    allow_kinds: [DOMAIN, DOMAIN-SUFFIX]\n",
+                encoding="utf-8",
+            )
+            (root / "shared").mkdir()
+            (root / "shared" / "Academic.list").write_text(
+                "DOMAIN-KEYWORD,overleaf\n", encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ValueError, "violates allow_kinds"):
+                _cmd_check(argparse.Namespace(inputs_dir=root))
+
+            (root / "shared" / "Academic.list").write_text(
+                "DOMAIN-SUFFIX,com\n", encoding="utf-8"
+            )
+            with self.assertRaisesRegex(GuardError, "broad TLD suffix"):
+                _cmd_check(argparse.Namespace(inputs_dir=root))
 
 
 class ResourceBindingTests(unittest.TestCase):
     def test_shared_protections_cover_upstream_rule_variants(self) -> None:
-        shared = Path(__file__).resolve().parents[1] / "inputs" / "shared"
-        protected = "sdkapp.uve.weibo.com"
-        ads, _, _, _ = apply_patches([
-            RuleIR(RuleKind.DOMAIN, protected),
-            RuleIR(RuleKind.DOMAIN_SUFFIX, protected),
+        inputs_root = Path(__file__).resolve().parents[1] / "inputs"
+        shared = inputs_root / "shared"
+        protected_hosts = (
+            "fairplay.l.qq.com",
+            "livew.l.qq.com",
+            "vd.l.qq.com",
+            "vi.l.qq.com",
+            "sdkapp.uve.weibo.com",
+            "wxa.wxs.qq.com",
+            "gvideo.qpic.cn",
+            "wx.qlogo.cn",
+            "servicewechat.com",
+        )
+        upstream_ads = [
+            *(RuleIR(RuleKind.DOMAIN, h) for h in protected_hosts),
+            *(RuleIR(RuleKind.DOMAIN_SUFFIX, h) for h in protected_hosts),
+            RuleIR(RuleKind.DOMAIN, "l.qq.com"),
+            RuleIR(RuleKind.DOMAIN_SUFFIX, "l.qq.com"),
+            RuleIR(RuleKind.DOMAIN_SUFFIX, "c.l.qq.com"),
             RuleIR(RuleKind.DOMAIN_SUFFIX, "doubleclick.net"),
-        ], parse_patch_file(shared / "AdBlock.list"))
-        self.assertEqual(ads, [RuleIR(RuleKind.DOMAIN_SUFFIX, "doubleclick.net")])
+        ]
+        ads, _, _, _ = apply_patches(upstream_ads, parse_patch_file(shared / "AdBlock.list"))
+        self.assertEqual(
+            ads,
+            [
+                RuleIR(RuleKind.DOMAIN_SUFFIX, "c.l.qq.com"),
+                RuleIR(RuleKind.DOMAIN_SUFFIX, "doubleclick.net"),
+            ],
+        )
+
+        # scite.ai is routed uniformly via shared Proxy rather than Academic or per-client DNS hacks.
+        scholar_oversea = (inputs_root / "domains" / "ScholarOversea.list").read_text(encoding="utf-8")
+        self.assertNotIn("scite.ai", scholar_oversea)
+        proxy_patches = parse_patch_file(shared / "Proxy.list")
+        self.assertIn(PatchEntry("add", RuleIR(RuleKind.DOMAIN_SUFFIX, "scite.ai")), proxy_patches)
 
         lan, _, _, _ = apply_patches([
             RuleIR(RuleKind.IP_CIDR, "198.18.0.0/15"),

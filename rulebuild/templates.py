@@ -21,20 +21,26 @@ def _preserve_qx_labels(generated: str, current: str) -> str:
     """Keep display-only tags/icons while replacing all routing and loading fields."""
     labels: dict[str, dict[str, str]] = {}
     for line in current.splitlines():
-        if not line.startswith(("https://", "http://")):
+        stripped = line.strip()
+        if not stripped.startswith(("https://", "http://")):
             continue
-        url, *fields = line.split(", ")
+        url, *raw_fields = [part.strip() for part in stripped.split(",")]
         labels[url.rsplit("/", 1)[-1]] = dict(
-            field.split("=", 1) for field in fields if field.startswith(("tag=", "img-url="))
+            field.split("=", 1)
+            for field in raw_fields
+            if field.startswith(("tag=", "img-url=")) and "=" in field
         )
 
     lines: list[str] = []
     for line in generated.splitlines():
         if line.startswith(("https://", "http://")):
-            url, *fields = line.split(", ")
+            url, *fields = [part.strip() for part in line.split(",")]
             display = labels.get(url.rsplit("/", 1)[-1], {})
-            fields = [f"tag={display['tag']}" if f.startswith("tag=") and "tag" in display else f
-                      for f in fields]
+            fields = [
+                f"tag={display['tag']}" if f.startswith("tag=") and "tag" in display else f
+                for f in fields
+                if not f.startswith("img-url=")
+            ]
             if "img-url" in display:
                 fields.append(f"img-url={display['img-url']}")
             line = ", ".join([url, *fields])

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
 import ipaddress
 from pathlib import Path
 import re
 
 from .algebra import RuleIndex
-from .models import CompiledRuleset, RuleIR, RuleKind
+from .models import ClientSpec, CompiledRuleset, RuleIR, RuleKind
 
 PRIVATE_LEAK_RE = re.compile(
     r"""/(?:Users|home|private/var|var/folders|tmp)/|file://|-----BEGIN [^\n]*PRIVATE KEY"""
@@ -80,24 +81,76 @@ def check_broad_poison(ruleset_name: str, rules: Sequence[RuleIR]) -> None:
                 )
 
 
-def audit_qx_specificity_parity(compiled_sets: list[CompiledRuleset]) -> list[str]:
+QX_HOST_TIER: dict[RuleKind, int] = {
+    RuleKind.DOMAIN: 0,
+    RuleKind.DOMAIN_SUFFIX: 1,
+    RuleKind.DOMAIN_WILDCARD: 2,
+    RuleKind.DOMAIN_KEYWORD: 3,
+}
+
+
+def _host_patterns_overlap(left: str, right: str) -> bool:
+    """Intersect literal/``*``/``?`` patterns accepted by the rule parser.
+
+    Treat wildcards as spanning dots to retain conflicts in clients that match
+    across labels. Each pair of pattern positions is visited at most once.
+    """
+    if "*" not in right and "?" not in right:
+        return fnmatchcase(right, left)
+    pending = [(0, 0)]
+    seen: set[tuple[int, int]] = set()
+    while pending:
+        i, j = pending.pop()
+        if (i, j) in seen:
+            continue
+        seen.add((i, j))
+        if i == len(left) and j == len(right):
+            return True
+        if i < len(left) and left[i] == "*":
+            pending.append((i + 1, j))
+        if j < len(right) and right[j] == "*":
+            pending.append((i, j + 1))
+        if i < len(left) and j < len(right):
+            if left[i] in "*?" or right[j] in "*?" or left[i] == right[j]:
+                pending.append((i if left[i] == "*" else i + 1, j if right[j] == "*" else j + 1))
+    return False
+
+
+def _host_patterns(rule: RuleIR) -> tuple[str, ...]:
+    if rule.kind is RuleKind.DOMAIN_SUFFIX:
+        return rule.value, f"?*.{rule.value}"
+    if rule.kind is RuleKind.DOMAIN_KEYWORD:
+        return (f"*{rule.value}*",)
+    return (rule.value,)
+
+
+def _qx_effective_policy(cs: CompiledRuleset, client: ClientSpec | None) -> str:
+    return client.resolve_policy(cs.spec.policy) if client is not None else cs.spec.policy
+
+
+def audit_qx_specificity_parity(
+    compiled_sets: list[CompiledRuleset],
+    client: ClientSpec | None = None,
+) -> list[str]:
     """Verify Quantumult X specificity matching agrees with sequential manifest order.
 
-    Under ``filter_match_optimization = true``, QX matches longer suffixes and exact
-    hosts before shorter suffixes or keywords regardless of list order. If a lower-priority
-    set still contains a rule subsumed by a higher-priority set with a different policy,
-    or if a higher-priority set relies on lower-tier ``DOMAIN-KEYWORD`` / ``DOMAIN-WILDCARD``
-    while a lower-priority set with a different policy holds ``DOMAIN-SUFFIX``, QX would
-    route intersecting domains differently from Mihomo/Surge/Loon.
+    Under ``filter_match_optimization = true``, QX matches ``host`` > ``host-suffix``
+    (longest first) > ``host-wildcard`` > ``host-keyword`` regardless of list order. If a
+    lower-priority set still contains a rule subsumed by a higher-priority set with a
+    different policy, or if a higher-priority set relies on ``DOMAIN-WILDCARD`` /
+    ``DOMAIN-KEYWORD`` while a lower-priority set with a different policy holds a
+    higher-specificity host rule, QX would route intersecting domains differently from
+    Mihomo/Surge/Loon.
     """
     warnings: list[str] = []
     prior_sets: list[tuple[CompiledRuleset, RuleIndex]] = []
-    tier3_kinds = frozenset({RuleKind.DOMAIN_KEYWORD, RuleKind.DOMAIN_WILDCARD})
+    lower_tier_kinds = frozenset({RuleKind.DOMAIN_WILDCARD, RuleKind.DOMAIN_KEYWORD})
 
     for current in compiled_sets:
-        has_suffix = any(r.kind is RuleKind.DOMAIN_SUFFIX for r in current.rules)
+        host_rules = [r for r in current.rules if r.kind in QX_HOST_TIER]
+        current_policy = _qx_effective_policy(current, client)
         for earlier, index in prior_sets:
-            if earlier.spec.policy == current.spec.policy:
+            if _qx_effective_policy(earlier, client) == current_policy:
                 continue
             for rule in current.rules:
                 if index.subsumes(rule):
@@ -107,14 +160,28 @@ def audit_qx_specificity_parity(compiled_sets: list[CompiledRuleset]) -> list[st
                         f"subsumed by earlier {earlier.spec.name} ({earlier.spec.policy})"
                     )
                     break
-
-            if has_suffix:
-                tier3_rule = next((r for r in earlier.rules if r.kind in tier3_kinds), None)
-                if tier3_rule is not None:
+            else:
+                overlap = next(
+                    (
+                        (r, later)
+                        for r in earlier.rules
+                        if r.kind in lower_tier_kinds
+                        for later in host_rules
+                        if QX_HOST_TIER[r.kind] > QX_HOST_TIER[later.kind]
+                        and any(
+                            _host_patterns_overlap(left, right)
+                            for left in _host_patterns(r)
+                            for right in _host_patterns(later)
+                        )
+                    ),
+                    None,
+                )
+                if overlap is not None:
+                    weaker_rule, stronger_rule = overlap
                     warnings.append(
                         f"QX specificity conflict: earlier {earlier.spec.name} "
-                        f"({earlier.spec.policy}) uses {tier3_rule.format_classical(include_no_resolve=False)} "
-                        f"which has lower QX specificity than DOMAIN-SUFFIX rules in later "
+                        f"({earlier.spec.policy}) uses {weaker_rule.format_classical(include_no_resolve=False)} "
+                        f"which overlaps higher-specificity {stronger_rule.format_classical(include_no_resolve=False)} in later "
                         f"{current.spec.name} ({current.spec.policy})"
                     )
         prior_sets.append((current, RuleIndex(current.rules)))
