@@ -14,22 +14,23 @@ function main(config) {
   const INFO_FILTER_BODY = "剩余|流量|到期|续费|应急|官网|套餐|重置|网址|失联";
   const INFO_FILTER = `(?i)${INFO_FILTER_BODY}`;
   const RESIDENTIAL_RE = /家宽|住宅|原生|\bisp\b|residential/i;
-  const HK_FILTER_BODY = "🇭🇰|香港|港|(?<![a-z])hk(?![a-z])|hong[ ]?kong";
+  const HK_FILTER_BODY = "🇭🇰|港|(?<![a-z])hk(?![a-z])|hong[ ]?kong";
   const HOME_EXCLUDE_BODY = `${HK_FILTER_BODY}|福利|体验|试用|${INFO_FILTER_BODY}`;
   const HOME_EXCLUDE_RE = new RegExp(HOME_EXCLUDE_BODY, "i");
 
   const REGIONS = [
-    { name: "香港", filter: `(?i)${HK_FILTER_BODY}` },
-    { name: "台湾", filter: "(?i)🇹🇼|台湾|台灣|台北|(?<![a-z])tw(?![a-z])|taiwan" },
-    { name: "新加坡", filter: "(?i)🇸🇬|新加坡|狮城|獅城|(?<![a-z])sg(?![a-z])|singapore" },
-    { name: "日本", filter: "(?i)🇯🇵|日本|川日|东京|東京|大阪|(?<![a-z])jp(?![a-z])|japan" },
-    { name: "美国", filter: "(?i)🇺🇸|美国|美國|洛杉矶|圣何塞|西雅图|芝加哥|(?<![a-z])usa?(?![a-z])|united[ ]states" },
-    { name: "韩国", filter: "(?i)🇰🇷|韩国|韓國|南韩|南韓|首尔|首爾|(?<![a-z])kr(?![a-z])|korea|seoul" },
+    { name: "香港", code: "hk", terms: "🇭🇰|港|hong[ ]?kong" },
+    { name: "台湾", code: "tw", terms: "🇹🇼|[台臺][湾灣北]|taiwan" },
+    { name: "新加坡", code: "sg", terms: "🇸🇬|新加坡|[狮獅]城|singapore" },
+    { name: "日本", code: "jp", terms: "🇯🇵|日本|[沪广深川]日|[东東]京|大阪|japan" },
+    { name: "美国", code: "usa?", terms: "🇺🇸|美[国國]|洛杉[矶磯]|圣何塞|西雅[图圖]|芝加哥|united[ ]?states" },
+    { name: "韩国", code: "kr", terms: "🇰🇷|[韩韓][国國]|南[韩韓]|首[尔爾]|春川|korea|seoul" },
   ];
 
+  const regionFilter = (r) => `(?i)${r.terms}|(?<![a-z])${r.code}(?![a-z])`;
   const REGION_NAMES = REGIONS.map((r) => r.name);
   const NO_HK_REGIONS = REGION_NAMES.filter((n) => n !== "香港");
-  const MAIN_REGION_BODY = REGIONS.map((r) => r.filter.replace(/^\(\?i\)/, "")).join("|");
+  const MAIN_REGION_BODY = `${REGIONS.map((r) => r.terms).join("|")}|(?<![a-z])(?:${REGIONS.map((r) => r.code).join("|")})(?![a-z])`;
   const MAIN_REGION_FILTER = `(?i)${MAIN_REGION_BODY}`;
   const uniq = (names) => [...new Set(names)];
 
@@ -125,7 +126,7 @@ function main(config) {
       name: r.name,
       type: "url-test",
       "include-all-proxies": true,
-      filter: r.filter,
+      filter: regionFilter(r),
       "exclude-filter": INFO_FILTER,
       interval: 300,
       tolerance: 50,

@@ -1,4 +1,4 @@
-"""Regression checks for the client templates' residential exit selection."""
+"""Regression checks for the four client templates' policy filters and residential exits."""
 
 from __future__ import annotations
 
@@ -10,13 +10,62 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SAFE_HOME_NAMES = ["美国住宅", "日本原生", "SG Residential", "US ISP"]
+SAFE_HOME_NAMES = [
+    "美国住宅",
+    "日本原生",
+    "SG Residential",
+    "US ISP",
+    "🇺🇸「US」专线 AI专用",
+    "🇺🇸「US」三网各自优化",
+    "🇺🇸「US」美西 - 动态IPV6",
+    "🇺🇸「US」美西 - 原生IPV4",
+]
 BLOCKED_HOME_NAMES = [
     "香港家宽", "🇭🇰住宅", "港区原生", "HK Residential", "hk1 住宅",
     "HongKong ISP", "Hong Kong 家宽", "美国福利住宅", "日本体验住宅", "试用 ISP",
+    "🇯🇵 「JP」日本限时福利节点", "🇭🇰「HK」联通优化福利节点", "🇭🇰「HK」移动联通超爽IPV6",
     *[f"美国住宅 {word}" for word in (
         "剩余", "流量", "到期", "续费", "应急", "官网", "套餐", "重置", "网址", "失联",
     )],
+]
+
+# Representative node names covering subscription formats, traditional/simplified forms,
+# IPLC shorthand, bracketed/numbered region codes, and false-positive traps.
+REGION_MATRIX: dict[str, list[str]] = {
+    "香港": [
+        "🇭🇰 香港01", "🇭🇰「HK」移动联通超爽IPV6", "深港 IPLC 01",
+        "沪港专线", "HK1 BGP", "[HongKong] 02", "Hong Kong IEPL",
+    ],
+    "台湾": [
+        "🇨🇳 台湾01", "🇹🇼 台灣 Hinet", "臺北 BGP 01", "TW02", "Taiwan Node",
+    ],
+    "日本": [
+        "🇯🇵 日本01", "🇯🇵 免费-日本1-Ver.7", "🇯🇵 「JP」日本限时福利节点",
+        "沪日 IPLC", "广日专线", "深日01", "川日02", "東京 01", "大阪 BGP", "JP_01",
+    ],
+    "新加坡": [
+        "🇸🇬 新加坡01", "狮城 BGP", "獅城 02", "SG1", "Singapore Direct",
+    ],
+    "美国": [
+        "🇺🇸 美国01", "🇺🇸「US」专线 - 原生IPV4", "美國西岸",
+        "洛杉矶 GIA", "圣何塞 01", "西雅图", "芝加哥", "US01", "USA-West", "UnitedStates",
+    ],
+    "韩国": [
+        "🇰🇷 韩国01", "韓國 BGP", "南韓 01", "首爾", "春川 ARM", "KR02", "Korea 01", "South Korea",
+    ],
+}
+LONG_TAIL_NAMES = [
+    "🇮🇱 以色列01", "🇷🇺 俄罗斯01", "🇨🇦 加拿大01", "🇮🇳 印度01",
+    "🇹🇷 土耳其01", "🇧🇷 巴西1", "🇩🇪 德国01", "🇮🇹 意大利01",
+    "🇸🇦 沙特01", "🇫🇷 法国01", "🇹🇭 泰国01", "🇬🇧 英国01",
+    "🇳🇱 荷兰01", "🇵🇭 菲律宾01", "🇪🇸 西班牙01", "🇦🇷 阿根廷01",
+    "🇲🇾 马来西亚 吉隆坡01", "🇦🇺 Australia Sydney", "ThinkPad Plus Node",
+]
+INFO_NOISE_NAMES = [
+    "🏳️‍🌈 A应急续费使用 | 到期后可用5GB",
+    "🇭🇰 香港 剩余流量 80GB",
+    "官网平台通知：套餐重置网址",
+    "🇺🇸 美国 节点失联请更新",
 ]
 
 
@@ -41,10 +90,16 @@ process.stdout.write(JSON.stringify(result));
 
 
 class ResidentialExitTests(unittest.TestCase):
+    def test_mihomo_dns_policy_has_no_single_site_proxy_hacks(self) -> None:
+        config = mihomo_config([])
+        policy_keys = set(config["dns"]["nameserver-policy"])
+        self.assertEqual(policy_keys, {"+.edu.cn", "+.lan", "+.home.arpa", "geosite:cn"})
+
     def test_mihomo_inline_home_rejects_hk_promotions_and_information(self) -> None:
         config = mihomo_config(BLOCKED_HOME_NAMES + SAFE_HOME_NAMES + ["普通美国节点"])
         groups = {g["name"]: g for g in config["proxy-groups"]}
-        self.assertEqual(groups["家宽"]["proxies"][:len(SAFE_HOME_NAMES)], SAFE_HOME_NAMES)
+        expected_inline = [n for n in SAFE_HOME_NAMES if re.search(r"家宽|住宅|原生|\bisp\b|residential", n, re.I)]
+        self.assertEqual(groups["家宽"]["proxies"][:len(expected_inline)], expected_inline)
         self.assertFalse(set(BLOCKED_HOME_NAMES) & set(groups["家宽"]["proxies"]))
         self.assertNotIn("普通美国节点", groups["家宽"]["proxies"])
         self.assertEqual(groups["AI"]["proxies"][0], "家宽")
@@ -94,6 +149,73 @@ class ResidentialExitTests(unittest.TestCase):
             for name in SAFE_HOME_NAMES + ["US Clean"]:
                 with self.subTest(client=path, allowed=name):
                     self.assertIsNotNone(allowed.search(name))
+
+    def test_all_four_clients_classify_eight_underlying_groups_identically(self) -> None:
+        mihomo = mihomo_config([])
+        mihomo_groups = {g["name"]: g for g in mihomo["proxy-groups"]}
+
+        def mihomo_matcher(group_name: str):
+            grp = mihomo_groups[group_name]
+            inc = re.compile(grp["filter"]) if "filter" in grp else None
+            exc = re.compile(grp["exclude-filter"]) if "exclude-filter" in grp else None
+            return lambda s: (inc is None or bool(inc.search(s))) and (exc is None or not exc.search(s))
+
+        surge_lines = (ROOT / "surge/profile.example.conf").read_text(encoding="utf-8").splitlines()
+        qx_lines = (ROOT / "quantumult-x/profile/QuantumultX.conf").read_text(encoding="utf-8").splitlines()
+        loon_lines = (ROOT / "loon/profile.example.conf").read_text(encoding="utf-8").splitlines()
+
+        loon_filter_map = {
+            "自动选择": "主力自动筛选",
+            "香港": "香港筛选",
+            "台湾": "台湾筛选",
+            "日本": "日本筛选",
+            "新加坡": "新加坡筛选",
+            "美国": "美国筛选",
+            "韩国": "韩国筛选",
+            "冷门节点": "冷门筛选",
+        }
+        group_names = list(loon_filter_map)
+        matchers: dict[str, dict[str, object]] = {"mihomo": {}, "surge": {}, "quantumult-x": {}, "loon": {}}
+        for gname in group_names:
+            matchers["mihomo"][gname] = mihomo_matcher(gname)
+            s_line = next(l for l in surge_lines if l.startswith(f"{gname} = "))
+            s_pat = s_line.split("policy-regex-filter=", 1)[1].split(", include-other-group=", 1)[0]
+            matchers["surge"][gname] = lambda s, r=re.compile(s_pat): bool(r.search(s))
+
+            q_line = next(l for l in qx_lines if f"={gname}, " in l)
+            q_pat = q_line.split("server-tag-regex=", 1)[1].split(", check-interval=", 1)[0].split(", img-url=", 1)[0]
+            matchers["quantumult-x"][gname] = lambda s, r=re.compile(q_pat): bool(r.search(s))
+
+            l_key = loon_filter_map[gname]
+            l_line = next(l for l in loon_lines if l.startswith(f"{l_key} = "))
+            l_pat = l_line.split("FilterKey = ", 1)[1]
+            matchers["loon"][gname] = lambda s, r=re.compile(l_pat): bool(r.search(s))
+
+        all_samples = [
+            *((node, region) for region, nodes in REGION_MATRIX.items() for node in nodes),
+            *((node, "冷门节点") for node in LONG_TAIL_NAMES),
+            *((node, None) for node in INFO_NOISE_NAMES),
+        ]
+        for node, expected_bucket in all_samples:
+            for client_name, cmap in matchers.items():
+                # Quantumult X prefixes remote tags as `General｜...` when matching server-tag-regex
+                candidate = f"General｜{node}" if client_name == "quantumult-x" else node
+                with self.subTest(client=client_name, node=node):
+                    if expected_bucket is None:
+                        for gname in group_names:
+                            self.assertFalse(cmap[gname](candidate), f"{node} leaked into {gname}")
+                    elif expected_bucket == "冷门节点":
+                        self.assertTrue(cmap["冷门节点"](candidate))
+                        self.assertFalse(cmap["自动选择"](candidate))
+                        for rname in REGION_MATRIX:
+                            self.assertFalse(cmap[rname](candidate))
+                    else:
+                        self.assertTrue(cmap[expected_bucket](candidate))
+                        self.assertTrue(cmap["自动选择"](candidate))
+                        self.assertFalse(cmap["冷门节点"](candidate))
+                        for other in REGION_MATRIX:
+                            if other != expected_bucket:
+                                self.assertFalse(cmap[other](candidate))
 
 
 if __name__ == "__main__":
