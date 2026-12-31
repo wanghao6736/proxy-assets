@@ -246,6 +246,18 @@ https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/ch
 https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/china-unicom-ad-clean.js
 ```
 
+包版本 `0.2.1` 继续使用上述稳定订阅，并把联通底栏图标作为独立静态资源发布：
+
+```text
+不可变图标资源（示例）：
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/assets/china-unicom-ad-clean/tab_sign_unsel.png
+
+该版本共用 JS：
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/js/china-unicom-ad-clean.js
+```
+
+源码中的 `__ASSET_BASE__` 由构建器按模式替换：本地包指向 `main` 分支的 `rewrites/assets/`，发布包指向同一不可变 tag 的 `assets/`。模块登记的 PNG 同时进入产物清单和 `MANIFEST.json` 的摘要，客户端配置无需再承担 base64 图片或图片回显规则。
+
 手动发布顺序：
 
 1. 审查并提交推送源码与文档，确认目标 tag 尚不存在；在干净源码上重新运行构建，核对 manifest 的源码提交、`dirty: false`、文件白名单和摘要，并扫描敏感内容。

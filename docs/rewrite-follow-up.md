@@ -2,7 +2,7 @@
 
 记录日期：2026-12-31。遵循 [重写维护规范](rewrite-maintenance.md) 的“上游优先、按需接管”：上游维护且运行正常的重写继续直接使用；先解决订阅选择、优先级、hostname 和客户端配置问题。当前按确认故障与明确需求自维护 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean 三个模块，其余模块不扩大接管。
 
-批量迁移已撤回。RW-01 已完成 0.1.1 远程发布与 QX/Surge 验收；RW-08（ChinaMobileAdClean：免重装方案＋三栏恢复）与 RW-09（ChinaUnicomAdClean：深度净化＋原生五栏内容替换）已完成三端产物准备、离线与 Surge CLI 校验、QX 真实引擎预检和本地包实机接入，并作为 `0.2.0` 发布到 `rewrites-v0.2.0`；QX 已切换到稳定远程订阅并加载对应不可变脚本。移动三栏与联通「签到 / 通通客服」双栏替换均已获用户实机确认；Surge/Loon 尚待实机验收。
+批量迁移已撤回。RW-01 已完成 0.1.1 远程发布与 QX/Surge 验收；RW-08（ChinaMobileAdClean：免重装方案＋三栏恢复）与 RW-09（ChinaUnicomAdClean：深度净化＋原生五栏内容替换）已完成三端产物准备、离线与 Surge CLI 校验、QX 真实引擎预检和本地包实机接入，并先后发布 `0.2.0`、`0.2.1`。`0.2.1` 将联通底栏四张图标改为随发布 tag 交付的独立 PNG，移除三端配置和 JS 中的 base64/回显规则；QX 已切换到稳定远程订阅。移动三栏与联通「签到 / 通通客服」双栏替换均已获用户实机确认；Surge/Loon 尚待实机验收。
 
 ## 证据范围
 
@@ -19,7 +19,7 @@
 | RW-02 | 酷安＋开屏合集：待明确接口归属 | 同一热搜接口分别为 `reject-200` 与 `reject-dict`；当前 `https://api.coolapk.com/v6/search?type=hotSearch` 命中独立酷安，返回 200 空正文 | 保留现行行为，核对是否需要定向排除合集冲突条目；不迁移酷安脚本或整个开屏合集 | 目标接口仍由选定规则负责，热搜及正常搜索行为符合预期；不改变无关接口的顺序 |
 | RW-03 | WeatherKit：待修正仓库模板差异 | 当前实机 `weatherkit.apple.com/api/v2/weather/…` 可命中上游响应脚本；[公开 QX 模板](../quantumult-x/profile/QuantumultX.conf) 的 `-*.apple.com` 却会排除该域名 | 仅处理模板中已启用功能与 hostname 排除的矛盾，保留必要排除；当前实机配置和 WeatherKit JS 不动 | 模板中该功能的启用状态与解密范围一致，不扩大其他 Apple 域名的解密范围 |
 | RW-08 | ChinaMobileAdClean：已恢复社区验证的三栏方案 | 原 `Yuheng` 脚本不支持移动 12.6.0 的 `x-pen: 14` 与新路径，执行 0 次；且 `StartUpAds.conf` 对 `startInit` 的请求级 `reject-200` 抢占响应脚本，导致本地旧开屏缓存无法清空。底栏实机已确认：仅留两项、改用 `iconType: 6` 占位均会触发内置五栏；删掉通信并保留 `iconType: 3` 会得到 4 栏 | 共用一份无框架单文件 JS，覆盖 `startInit`（免重装缓存覆写）等 15 个接口；底栏按 [imthnio 上游](https://github.com/imthnio/loon-cmcc/blob/fb61c5c604cf5234ec479a21f2da4e3fd0d4c95e/Scripts/cmcc-ad-clean.js) 保留首页（`CT00033`）、通信/通话（`CT00113`）、我的（`ZF10001`），删除 H5 推广项与 `iconType` 6/7，保留原始 `iconType: 3` 灵犀对象；剔除手写 `Content-Length` 与冗余静态域 MITM；QX 配合 `StartUpAds.conf#out=startInit+accountListData` 解除抢占 | 离线 69 项测试与 Surge CLI 检查通过；免重装开屏与内页接口已在 QX 实机验证；三栏方案已由用户实机确认恢复；0.2.0 已发布，Surge/Loon 待验 |
-| RW-09 | ChinaUnicomAdClean：原生固定五栏，按上游现行方案替换商城/权益两栏 | 原浅层 `jsonjq` 规则无法解析双层序列化 `DTO`、无法折叠首页精选与「我的」页 WebView 硬编码兜底卡片，且 `StartUpAds.conf` 对 `accountListData` 的 `reject-200` 会截断账号列表。底栏实机已确认：清空 `bottomLabel` 会回退显示服务/商城/权益；`isLoad: 1` + 透明图得到空白可点分栏；`isLoad: 0` + `isReservedFallback: 0`、仅把槽位设为 `{}`，以及 [Tag36/Surge `v1.0.2`](https://github.com/Tag36/Surge/commit/bb3e663d84b2f511960136143b97736eb6494b2a) 的 `marketHide/caiFuHide="1"` + 空槽位完整组合，均为五栏 | 原生域名阻断（`ad.10010.com`、`smartad.10010.com`、`playback.newbuy.chinaunicom.cn`）与请求拦截配合无框架单文件 `china-unicom-ad-clean.js`：覆盖 `accountListData.htm` 免重装开屏覆写、`getclientconfig.htm` 与 `fuInter`、首页/服务页/「我的」页全部 27 个接口与 2 个 HTML 容器；`fuInter` 的 `bottomMallKey` 改为官方「签到」双态图标，`bottomWealthKey` 改为官方「通通客服」小程序双态图标；四张 96×96 PNG 作为 `rewrites` 发布资源随同一不可变 tag 发布，`fuInter` 的 `iconUrl` 指向 tag 下的 `assets/china-unicom-ad-clean/`；三端配置不含 base64、图片 mock 或回显规则，保留原生五栏且不引入外部框架 | 0.2.0 已验证「签到 / 通通客服」图标和跳转在 QX 正常；0.2.1 将图标改为独立 PNG 资源并随 tag 发布，离线 69 项测试与 Surge CLI 检查通过，待发布后复核远程资源；Surge/Loon 待验 |
+| RW-09 | ChinaUnicomAdClean：原生固定五栏，按上游现行方案替换商城/权益两栏 | 原浅层 `jsonjq` 规则无法解析双层序列化 `DTO`、无法折叠首页精选与「我的」页 WebView 硬编码兜底卡片，且 `StartUpAds.conf` 对 `accountListData` 的 `reject-200` 会截断账号列表。底栏实机已确认：清空 `bottomLabel` 会回退显示服务/商城/权益；`isLoad: 1` + 透明图得到空白可点分栏；`isLoad: 0` + `isReservedFallback: 0`、仅把槽位设为 `{}`，以及 [Tag36/Surge `v1.0.2`](https://github.com/Tag36/Surge/commit/bb3e663d84b2f511960136143b97736eb6494b2a) 的 `marketHide/caiFuHide="1"` + 空槽位完整组合，均为五栏 | 原生域名阻断（`ad.10010.com`、`smartad.10010.com`、`playback.newbuy.chinaunicom.cn`）与请求拦截配合无框架单文件 `china-unicom-ad-clean.js`：覆盖 `accountListData.htm` 免重装开屏覆写、`getclientconfig.htm` 与 `fuInter`、首页/服务页/「我的」页全部 27 个接口与 2 个 HTML 容器；`fuInter` 的 `bottomMallKey` 改为官方「签到」双态图标，`bottomWealthKey` 改为官方「通通客服」小程序双态图标；四张 96×96 PNG 作为 `rewrites` 发布资源随同一不可变 tag 发布，`fuInter` 的 `iconUrl` 指向 tag 下的 `assets/china-unicom-ad-clean/`；三端配置不含 base64、图片 mock 或回显规则，保留原生五栏且不引入外部框架 | 0.2.0 已验证「签到 / 通通客服」图标和跳转在 QX 正常；0.2.1 已发布，四张 PNG 随 tag 交付且 manifest 摘要验证通过，三端配置无 base64/回显规则，离线 69 项测试与 Surge CLI 检查通过；Surge/Loon 待验 |
 
 GoogleCAPTCHA 的固定来源及修改说明见 [共用 JS 文件头](../rewrites/js/google-captcha.js)；ChinaMobileAdClean 见 [china-mobile-ad-clean.js](../rewrites/js/china-mobile-ad-clean.js)；ChinaUnicomAdClean 见 [china-unicom-ad-clean.js](../rewrites/js/china-unicom-ad-clean.js)；酷安继续使用[上游脚本](https://github.com/ddgksf2013/Scripts/blob/master/coolapk.js)。表中的配置问题不等于所有上游 JS 已失效。
 
@@ -155,9 +155,9 @@ QX 1.10.0（990）的原本地订阅行由用户在 App 保存为上述远程稳
 
 2026-12-31 15:49–15:50（UTC+8）用户实测并反馈：移动改用 `iconType: 6` 长度占位后仍回退，内置「爱购 / 娱乐」分栏重新出现；联通使用 `isLoad: 0` + `isReservedFallback: 0` 后仍为五栏、中间三栏仍在。随后（15:57 左右）再次实测：恢复的 `iconType: 3` 占位移动方案仍显示 4 栏；仅把联通底栏槽位设为 `{}` 后仍为 5 栏。最终改为严格对齐社区已验证方案：移动完整恢复保留首页/通信/我的的三栏逻辑；联通采用上游 `v1.0.2` 的 `marketHide/caiFuHide="1"` 加 `bottomMallKey/bottomWealthKey={}` 组合。移动三栏恢复已确认；联通最新组合于 16:04 冷启动仍显示五栏，设备加载脚本哈希与仓库一致，确认该组合不能删栏。
 
-用户确认保留联通原生五栏后，按上游现行方案将 `bottomMallKey` 改为官方「签到」、`bottomWealthKey` 改为官方「通通客服」，四张双态 PNG 分别通过三端原生/回显规则提供。69 项离线测试、Surge CLI 检查和 QX 真实引擎图标回显均通过；用户随后确认图标、跳转与五个底栏项均正常工作。
+用户确认保留联通原生五栏后，按上游现行方案将 `bottomMallKey` 改为官方「签到」、`bottomWealthKey` 改为官方「通通客服」。0.2.0 先把四张双态 PNG 内嵌到三端配置与 JS 中，用户确认图标、跳转与五个底栏项正常；随后按用户要求移除重复 base64，将四张 PNG 独立为发布资源并作为 0.2.1 重新发布。
 
-联通五栏中的商城/权益替换已完成实现、离线校验、QX 真实引擎图标验证和用户实机确认。`0.2.0` 已于 2026-12-31 发布到 `rewrites-v0.2.0`；随后为移除三端重复的图标 base64，改为独立 PNG 资源并按 `0.2.1` 重新发布。Surge 与 Loon 尚未进行这两个模块的实机客户端验收。
+联通五栏中的商城/权益替换已完成实现、离线校验、QX 真实引擎图标验证和用户实机确认。`0.2.1` 将四张 PNG 改为独立发布资源，构建器按模式替换 `__ASSET_BASE__` 并写入 `assets/china-unicom-ad-clean/`；JS 与三端配置不再含 base64、图片 mock 或 `script-echo-response`。Surge 与 Loon 尚未进行这两个模块的实机客户端验收。
 
 ### RW-08 / RW-09：v0.2.0 发布记录
 
@@ -175,6 +175,24 @@ QX 1.10.0（990）的原本地订阅行由用户在 App 保存为上述远程稳
 | QX 订阅 | 用户已保存两条远程引用：`https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/quantumult-x/rewrite/china-mobile-ad-clean.snippet` 与 `.../china-unicom-ad-clean.snippet`；QX 自动刷新并加载，标签分别为 `ChinaMobileAdClean`、`ChinaUnicomAdClean`。缓存片段中的执行引用均指向 `rewrites-v0.2.0`；设备缓存的两个 JS 与发布产物 SHA-256 完全一致（`fc72656f…`、`11778662…`），`match_rewrite` 对 `getNavigation` / `fuInter` 均 1 ms 命中 |
 
 远程产物快照与原 `0.1.1` tag 均保留；本轮未改写已有发布标签，未更改分流分支。
+
+### RW-08 / RW-09：v0.2.1 发布记录
+
+同一日按相同流程发布 `0.2.1`，用于移除图标 base64 内嵌与三端重复配置：
+
+| 项目 | 结果 |
+| --- | --- |
+| 源码提交 | `main` 的 `2d480c2656ce7d45adeb7478a8b793a4628d202d`（提交 `refactor(rewrites): publish Unicom tab icons as assets`） |
+| 发布产物提交 | `rewrites` 分支的 `c1da0766332e2e647b8e6751d174fafbeae9588e`，父提交为 `0.2.0` 产物 `cc5864c` |
+| 不可变标签 | `rewrites-v0.2.1` → `c1da0766332e2e647b8e6751d174fafbeae9588e` |
+| 干净构建 | 从已推送且干净的 `main` 执行 `node rewrites/build.mjs release`；manifest `source.dirty: false`，`source.commit` 为 `2d480c2…` |
+| 版本 | 包版本 `0.2.1`；`china-unicom-ad-clean` 模块 `0.1.1`；其余模块版本保持不变 |
+| 产物校验 | tag 下 18 个交付文件（含 `MANIFEST.json`）逐项获取；manifest 记录的 17 个文件 SHA-256 全部一致，含四张独立 PNG（3033/2649/3833/4062 字节） |
+| 体积与去重 | 联通模块 JS 约 21 KB、Surge/Loon 配置约 2.4/2.2 KB、QX snippet 约 2.2 KB；源码与配置中不再出现 PNG base64 或 `unicompure` 图片 mock 规则 |
+| 稳定分支 | 先推送 tag 并验证全部远程文件，再将 `rewrites` 从 `cc5864c` 快进到 `c1da076`；GitHub API 已核对稳定分支文件与 tag 文件逐字一致 |
+| QX 订阅 | 订阅 URL 未变，仍指向 `rewrites` 稳定分支；需在 QX 重写资源页刷新一次才会从 `0.2.0` 缓存切到 `0.2.1` |
+
+`0.2.1` 的图标资源地址为 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/assets/china-unicom-ad-clean/<filename>.png`；`0.2.0` 的旧 tag 和旧产物保持不变。
 
 ## 有明确触发条件再处理
 
