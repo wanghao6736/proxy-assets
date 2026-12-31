@@ -38,6 +38,8 @@ node rewrites/build.mjs
 | 模块 | 共用脚本 | 客户端配置 | 说明与状态 |
 | --- | --- | --- | --- |
 | GoogleCAPTCHA | [JS](js/google-captcha.js) | [Surge](configs/surge/google-captcha.sgmodule) · [QX](configs/quantumult-x/google-captcha.conf) · [Loon](configs/loon/google-captcha.plugin) | [模块说明与验收](../docs/rewrite-follow-up.md#rw-01模块说明) |
+| ChinaMobileAdClean | [JS](js/china-mobile-ad-clean.js) | [Surge](configs/surge/china-mobile-ad-clean.sgmodule) · [QX](configs/quantumult-x/china-mobile-ad-clean.conf) · [Loon](configs/loon/china-mobile-ad-clean.plugin) | [模块说明与验收](../docs/rewrite-follow-up.md#rw-08模块说明中国移动免重装方案) |
+| ChinaUnicomAdClean | [JS](js/china-unicom-ad-clean.js) | [Surge](configs/surge/china-unicom-ad-clean.sgmodule) · [QX](configs/quantumult-x/china-unicom-ad-clean.conf) · [Loon](configs/loon/china-unicom-ad-clean.plugin) | [模块说明与验收](../docs/rewrite-follow-up.md#rw-09模块说明中国联通深度净化与原生五栏) |
 
 ## 维护文档
 

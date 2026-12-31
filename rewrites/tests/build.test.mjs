@@ -5,57 +5,91 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { checkSurge, createArtifacts, renderConfig } from '../build.mjs';
-import { releaseVersion } from '../modules.mjs';
+import { modules as registeredModules, releaseVersion } from '../modules.mjs';
 
-const script = readFileSync(new URL('../js/google-captcha.js', import.meta.url), 'utf8');
+const googleScript = readFileSync(new URL('../js/google-captcha.js', import.meta.url), 'utf8');
+const cmccScript = readFileSync(new URL('../js/china-mobile-ad-clean.js', import.meta.url), 'utf8');
+const unicomScript = readFileSync(new URL('../js/china-unicom-ad-clean.js', import.meta.url), 'utf8');
 const license = readFileSync(new URL('../../LICENSE', import.meta.url), 'utf8');
 const outputs = [
   'LICENSE',
+  'js/china-mobile-ad-clean.js',
+  'js/china-unicom-ad-clean.js',
   'js/google-captcha.js',
+  'loon/plugins/china-mobile-ad-clean.plugin',
+  'loon/plugins/china-unicom-ad-clean.plugin',
   'loon/plugins/google-captcha.plugin',
+  'quantumult-x/rewrite/china-mobile-ad-clean.snippet',
+  'quantumult-x/rewrite/china-unicom-ad-clean.snippet',
   'quantumult-x/rewrite/google-captcha.snippet',
+  'surge/modules/china-mobile-ad-clean.sgmodule',
+  'surge/modules/china-unicom-ad-clean.sgmodule',
   'surge/modules/google-captcha.sgmodule',
 ];
 const references = text => text.split('\n').filter(line => !/^\s*(?:#|;|\/\/)/.test(line))
   .flatMap(line => [...line.matchAll(/(?:script-path\s*=\s*|url\s+script-[a-z-]+\s+)([^,\s]+)/g)])
   .map(match => match[1]);
-const configs = files => [...files].filter(([name]) => /\.(?:sgmodule|snippet|plugin)$/.test(name));
 
 for (const mode of ['local', 'release']) {
-  test(`${mode} package contains only the five intended files and preserves JS and license`, async () => {
+  test(`${mode} package contains only the allowlisted files and preserves JS and license`, async () => {
     const { files } = await createArtifacts(mode);
     assert.ok(files instanceof Map);
     assert.deepEqual([...files.keys()].sort(), outputs);
-    assert.equal(files.get('js/google-captcha.js'), script);
+    assert.equal(files.get('js/google-captcha.js'), googleScript);
+    assert.equal(files.get('js/china-mobile-ad-clean.js'), cmccScript);
+    assert.equal(files.get('js/china-unicom-ad-clean.js'), unicomScript);
     assert.equal(files.get('LICENSE'), license);
   });
 }
 
-test('local package uses the same local script name in all three native configurations', async () => {
+test('local package uses each module local script name or native null reference across all configurations', async () => {
   const { files, modules } = await createArtifacts('local');
+  assert.equal(Object.keys(modules).length, registeredModules.length);
   assert.equal(modules['google-captcha'].script_reference, 'google-captcha.js');
-  assert.equal(configs(files).length, 3);
-  for (const [name, config] of configs(files)) {
-    assert.deepEqual(references(config), ['google-captcha.js'], name);
+  assert.equal(modules['china-mobile-ad-clean'].script_reference, 'china-mobile-ad-clean.js');
+  assert.equal(modules['china-unicom-ad-clean'].script_reference, 'china-unicom-ad-clean.js');
+  assert.deepEqual(modules['china-unicom-ad-clean'].runtime, { adapter: 'none', dependencies: [] });
+  for (const mod of registeredModules) {
+    const expected = mod.js ? [mod.js.split('/').pop()] : [];
+    for (const [, output] of mod.configurations) {
+      const found = references(files.get(output));
+      if (mod.js) {
+        assert.ok(found.length >= 1, output);
+        assert.ok(found.every(reference => reference === expected[0]), output);
+      } else {
+        assert.deepEqual(found, [], output);
+      }
+    }
   }
 });
 
 test('release package pins all executable references to the package version and preserves provenance', async () => {
   const { files, version, tag, modules } = await createArtifacts('release');
-  const sourceVersion = script.match(/^@Version\s+([^\r\n]+)$/m)?.[1];
-  const sourceURL = script.match(/https:\/\/github\.com\/NobyDa\/Script\/blob\/[a-f0-9]{40}\/Surge\/JS\/Google_CAPTCHA\.js/)?.[0];
-  assert.ok(sourceVersion, 'JS metadata must define the version');
-  assert.ok(sourceURL, 'JS metadata must keep the pinned upstream source');
   assert.equal(version, releaseVersion);
-  assert.equal(modules['google-captcha'].version, sourceVersion);
   assert.equal(tag, `rewrites-v${releaseVersion}`);
-  const scriptURL = `https://raw.githubusercontent.com/wanghao6736/proxy-assets/${tag}/js/google-captcha.js`;
-  assert.equal(modules['google-captcha'].script_reference, scriptURL);
-  for (const [name, config] of configs(files)) {
-    assert.deepEqual(references(config), [scriptURL], name);
-    assert.ok(config.includes(sourceURL), `${name} lost upstream attribution`);
-    assert.doesNotMatch(config, /\{\{[^}]+\}\}/, name);
-    assert.match(config, new RegExp(`^#!version=${sourceVersion.replaceAll('.', '\\.')}\\r?$`, 'm'), name);
+  for (const mod of registeredModules) {
+    const headerSource = readFileSync(new URL(`../../${mod.js ?? mod.configurations[0][0]}`, import.meta.url), 'utf8');
+    const sourceVersion = headerSource.match(/^(?:@Version\s+|#!version=)([^\r\n]+)$/m)?.[1];
+    const sourceURL = headerSource.match(/^(?:@Source\s+|# @Source: )([^\r\n]+)$/m)?.[1];
+    assert.ok(sourceVersion, `${mod.id} metadata must define the version`);
+    assert.ok(sourceURL, `${mod.id} metadata must keep the pinned upstream source`);
+    assert.equal(modules[mod.id].version, sourceVersion);
+    const scriptName = mod.js ? mod.js.split('/').pop() : null;
+    const scriptURL = scriptName && `https://raw.githubusercontent.com/wanghao6736/proxy-assets/${tag}/js/${scriptName}`;
+    assert.equal(modules[mod.id].script_reference, scriptURL);
+    for (const [, name] of mod.configurations) {
+      const config = files.get(name);
+      const found = references(config);
+      if (scriptURL) {
+        assert.ok(found.length >= 1, name);
+        assert.ok(found.every(reference => reference === scriptURL), name);
+      } else {
+        assert.deepEqual(found, [], name);
+      }
+      assert.ok(config.includes(sourceURL), `${name} lost upstream attribution`);
+      assert.doesNotMatch(config, /\{\{[^}]+\}\}/, name);
+      assert.match(config, new RegExp(`^#!version=${sourceVersion.replaceAll('.', '\\.')}\\r?$`, 'm'), name);
+    }
   }
 });
 

@@ -1,5 +1,5 @@
 // Package version is independent of each module's header version.
-export const releaseVersion = '0.1.1';
+export const releaseVersion = '0.2.0';
 
 // Explicit source/output allowlist. Omit js and adapter for native-only modules.
 export const modules = [
@@ -13,5 +13,25 @@ export const modules = [
       ['rewrites/configs/loon/google-captcha.plugin', 'loon/plugins/google-captcha.plugin'],
     ],
     tests: ['rewrites/tests/google-captcha.test.mjs'],
+  },
+  {
+    id: 'china-mobile-ad-clean',
+    js: 'rewrites/js/china-mobile-ad-clean.js',
+    configurations: [
+      ['rewrites/configs/surge/china-mobile-ad-clean.sgmodule', 'surge/modules/china-mobile-ad-clean.sgmodule'],
+      ['rewrites/configs/quantumult-x/china-mobile-ad-clean.conf', 'quantumult-x/rewrite/china-mobile-ad-clean.snippet'],
+      ['rewrites/configs/loon/china-mobile-ad-clean.plugin', 'loon/plugins/china-mobile-ad-clean.plugin'],
+    ],
+    tests: ['rewrites/tests/china-mobile-ad-clean.test.mjs'],
+  },
+  {
+    id: 'china-unicom-ad-clean',
+    js: 'rewrites/js/china-unicom-ad-clean.js',
+    configurations: [
+      ['rewrites/configs/surge/china-unicom-ad-clean.sgmodule', 'surge/modules/china-unicom-ad-clean.sgmodule'],
+      ['rewrites/configs/quantumult-x/china-unicom-ad-clean.conf', 'quantumult-x/rewrite/china-unicom-ad-clean.snippet'],
+      ['rewrites/configs/loon/china-unicom-ad-clean.plugin', 'loon/plugins/china-unicom-ad-clean.plugin'],
+    ],
+    tests: ['rewrites/tests/china-unicom-ad-clean.test.mjs'],
   },
 ];

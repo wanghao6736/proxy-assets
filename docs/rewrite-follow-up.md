@@ -1,8 +1,8 @@
 # 重写按需处理清单
 
-记录日期：2026-12-30。遵循 [重写维护规范](rewrite-maintenance.md) 的“上游优先、按需接管”：上游维护且运行正常的重写继续直接使用；先解决订阅选择、优先级、hostname 和客户端配置问题。GoogleCAPTCHA 已按用户明确要求落地限定版，其余模块不扩大接管。
+记录日期：2026-12-31。遵循 [重写维护规范](rewrite-maintenance.md) 的“上游优先、按需接管”：上游维护且运行正常的重写继续直接使用；先解决订阅选择、优先级、hostname 和客户端配置问题。当前按确认故障与明确需求自维护 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean 三个模块，其余模块不扩大接管。
 
-批量迁移已撤回。RW-01 已完成共用 JS、三端配置、离线测试，以及 QX 和 Surge 的定向接入和下述验收；其余事项未实施。Loon 尚未实机验收，发布记录见本轮构建验收。
+批量迁移已撤回。RW-01 已完成 0.1.1 远程发布与 QX/Surge 验收；RW-08（中国移动免重装方案＋底栏恢复社区三栏）与 RW-09（中国联通深度净化＋原生五栏内容替换）已完成三端产物准备、离线与 Surge CLI 校验、QX 真实引擎预检和本地包接入。移动三栏已实机复核恢复；联通确认原生固定五栏，现已按上游现行方案把商城/权益两栏替换为官方「签到 / 通通客服」，用户实机确认图标与跳转正常（`0.2.0` 远程包尚未推送发布，Surge/Loon 待实机验收）。
 
 ## 证据范围
 
@@ -18,8 +18,10 @@
 | RW-01 | GoogleCAPTCHA：QX、Surge 已接入验收 | QX 原 `-www.google.com` 冲突已移除；Surge 原无同名模块，本轮定向启用 | 共用一份 JS，沿用 NobyDa 适配；仅 `www.google.com`，不限定策略地区、随机最多 20 个候选、5 秒等待预算 | 两端真实搜索请求及脚本执行通过，真实引擎中完成受控 429＋实际网络重试、失败和超时回放。未自然触发验证码，详见下述记录；Loon 待验 |
 | RW-02 | 酷安＋开屏合集：待明确接口归属 | 同一热搜接口分别为 `reject-200` 与 `reject-dict`；当前 `https://api.coolapk.com/v6/search?type=hotSearch` 命中独立酷安，返回 200 空正文 | 保留现行行为，核对是否需要定向排除合集冲突条目；不迁移酷安脚本或整个开屏合集 | 目标接口仍由选定规则负责，热搜及正常搜索行为符合预期；不改变无关接口的顺序 |
 | RW-03 | WeatherKit：待修正仓库模板差异 | 当前实机 `weatherkit.apple.com/api/v2/weather/…` 可命中上游响应脚本；[公开 QX 模板](../quantumult-x/profile/QuantumultX.conf) 的 `-*.apple.com` 却会排除该域名 | 仅处理模板中已启用功能与 hostname 排除的矛盾，保留必要排除；当前实机配置和 WeatherKit JS 不动 | 模板中该功能的启用状态与解密范围一致，不扩大其他 Apple 域名的解密范围 |
+| RW-08 | ChinaMobileAdClean：已恢复社区验证的三栏方案 | 原 `Yuheng` 脚本不支持移动 12.6.0 的 `x-pen: 14` 与新路径，执行 0 次；且 `StartUpAds.conf` 对 `startInit` 的请求级 `reject-200` 抢占响应脚本，导致本地旧开屏缓存无法清空。底栏实机已确认：仅留两项、改用 `iconType: 6` 占位均会触发内置五栏；删掉通信并保留 `iconType: 3` 会得到 4 栏 | 共用一份无框架单文件 JS，覆盖 `startInit`（免重装缓存覆写）等 15 个接口；底栏按 [imthnio 上游](https://github.com/imthnio/loon-cmcc/blob/fb61c5c604cf5234ec479a21f2da4e3fd0d4c95e/Scripts/cmcc-ad-clean.js) 保留首页（`CT00033`）、通信/通话（`CT00113`）、我的（`ZF10001`），删除 H5 推广项与 `iconType` 6/7，保留原始 `iconType: 3` 灵犀对象；剔除手写 `Content-Length` 与冗余静态域 MITM；QX 配合 `StartUpAds.conf#out=startInit+accountListData` 解除抢占 | 离线 69 项测试与 Surge CLI 检查通过；免重装开屏与内页接口已在 QX 实机验证；三栏方案已由用户实机确认恢复；0.2.0 待远程发布，Surge/Loon 待验 |
+| RW-09 | ChinaUnicomAdClean：原生固定五栏，按上游现行方案替换商城/权益两栏 | 原浅层 `jsonjq` 规则无法解析双层序列化 `DTO`、无法折叠首页精选与「我的」页 WebView 硬编码兜底卡片，且 `StartUpAds.conf` 对 `accountListData` 的 `reject-200` 会截断账号列表。底栏实机已确认：清空 `bottomLabel` 会回退显示服务/商城/权益；`isLoad: 1` + 透明图得到空白可点分栏；`isLoad: 0` + `isReservedFallback: 0`、仅把槽位设为 `{}`，以及 [Tag36/Surge `v1.0.2`](https://github.com/Tag36/Surge/commit/bb3e663d84b2f511960136143b97736eb6494b2a) 的 `marketHide/caiFuHide="1"` + 空槽位完整组合，均为五栏 | 原生域名阻断（`ad.10010.com`、`smartad.10010.com`、`playback.newbuy.chinaunicom.cn`）与请求拦截配合无框架单文件 `china-unicom-ad-clean.js`：覆盖 `accountListData.htm` 免重装开屏覆写、`getclientconfig.htm` 与 `fuInter`、首页/服务页/「我的」页全部 27 个接口与 2 个 HTML 容器；`fuInter` 的 `bottomMallKey` 改为官方「签到」双态图标，`bottomWealthKey` 改为官方「通通客服」小程序双态图标；四张 96×96 PNG 在 Surge 用 Map Local、Loon 用 mock-response-body、QX 用同脚本 `script-echo-response` 提供，三端保留原生五栏且不引入外部框架 | 离线 69 项测试与 Surge CLI 检查通过；QX 真实引擎已验证四张图标均返回 `200 image/png` 且字节数与源一致（3033/2649/3833/4062）；用户实机确认底栏五项中的「签到 / 通通客服」图标和跳转正常；0.2.0 待远程发布，Surge/Loon 待验 |
 
-GoogleCAPTCHA 的固定来源及修改说明见 [共用 JS 文件头](../rewrites/js/google-captcha.js)；酷安继续使用[上游脚本](https://github.com/ddgksf2013/Scripts/blob/master/coolapk.js)。表中的配置问题不等于上游 JS 已失效。
+GoogleCAPTCHA 的固定来源及修改说明见 [共用 JS 文件头](../rewrites/js/google-captcha.js)；ChinaMobileAdClean 见 [china-mobile-ad-clean.js](../rewrites/js/china-mobile-ad-clean.js)；ChinaUnicomAdClean 见 [china-unicom-ad-clean.js](../rewrites/js/china-unicom-ad-clean.js)；酷安继续使用[上游脚本](https://github.com/ddgksf2013/Scripts/blob/master/coolapk.js)。表中的配置问题不等于所有上游 JS 已失效。
 
 ### RW-01：模块说明
 
@@ -110,6 +112,53 @@ QX 1.10.0（990）的原本地订阅行由用户在 App 保存为上述远程稳
 
 真实浏览与受控回放分别验收，没有自然触发验证码，也没有完成 Loon 实机测试。两端配置备份、缓存、测试 harness 和原始证据分别保存在被忽略的 `docs/local-backups/surge-google-captcha-remote-20261230/` 与 `docs/local-backups/qx-google-captcha-remote-20261230/`，不随仓库发布。
 
+### RW-08：模块说明（中国移动免重装方案）
+
+中国移动 iOS `12.6.0` 已将 `/biz-orange/` 业务报文升级为 `x-pen: 14`（AES-128-CBC）加密与 `r-token = md5(request['x-nonce'] + '+' + encryptedBody)` 签名校验，并迁移了首页楼层、聚合悬浮与弹窗排序路径；原 `Yuheng` 脚本仅支持旧版 `x-pen: 1/2` 且路径失配。同时，`墨鱼去开屏2.0` 中的 `DN/init/startInit url reject-200` 在请求阶段返回空正文截断连接，导致客户端解析失败、一直复用沙盒内已缓存的旧开屏广告。
+
+本模块基于 [ZenmoFeiShi/Qx `cmcc-ad-clean.js`](https://github.com/ZenmoFeiShi/Qx/blob/e9449f2c8e145942a420b6b4e4e29b7fc9aa9d12/cmcc-ad-clean.js) 与 [imthnio/loon-cmcc 修订版](https://github.com/imthnio/loon-cmcc/blob/fb61c5c604cf5234ec479a21f2da4e3fd0d4c95e/Scripts/cmcc-ad-clean.js) 改写优化，属于同步纯内容转换，**不引入任何环境框架或打包依赖**，三端共用一份 `rewrites/js/china-mobile-ad-clean.js`（模块版本 `0.1.0`）：
+
+| 边界 | 当前行为 |
+| --- | --- |
+| 目标与阶段 | 仅匹配 `client.app.coc.10086.cn` 与 `apm.app.coc.10086.cn`（默认端口或 80/443）下精确列出的 15 个 `/biz-orange/` 接口，统一运行于响应体阶段（Surge `max-size=1048576`） |
+| 免重装开屏覆写 | 新增 `DN/init/startInit` 响应体规则：保留 `ssv` 等会话初始化字段，清空顶层与嵌套 `startImgInfo` / `elementMap` 的图片、视频、跳转链接及活动标题，将 `sdkAdWaitTime`、`showSeconds`、`isOrFrequency`、`showType` 置零并重签 `r-token`，使客户端在冷启动后主动用空配置覆写本地开屏缓存，无需卸载重装 App |
+| 内页与底栏净化 | 底栏按社区已验证的三栏逻辑保留首页（`CT00033`）、通信/通话（`CT00113` 或标题 通信/通话）、我的（`ZF10001`），保留原始 `iconType: 3` 灵犀条目；只删除 `iconType` 6/7 和可安全删除的 H5 促销项（`iconType` 2/4 且 `navigationType: 1`），并清空保留项的角标。这样不再删除通信、也不把灵犀改成空白占位。若 `getNavigation` 未识别到核心项则原样放行，防止整栏被清空；顶部频道栏仅保留首项推荐；清空 `homepagePopup/getSortInfo`、`homePage/getPopupInfo`、`aggregationData`（含 12.6.0 新增 `premiumPopup`、`notSufficientFundsAdver`、`uighurDrop`）、搜索热词、推送/未读红点、Toast 与我的页瀑布流 |
+| 头部与异常安全 | 移除上游手写 `Content-Length` 逻辑，剔除 `Content-Length` / `Content-Encoding` / `Transfer-Encoding` 交由各宿主重算字节长度；非 200、`HEAD`、含 `xd` 头、未知 `x-pen`、缺失 `x-nonce`、非 `000000` 业务码或密文损坏均调用一次 `$done({})` 原样放行 |
+| 最小 MITM 与冲突 | 仅解密 `client.app.coc.10086.cn, apm.app.coc.10086.cn`（移除不再使用的 `zmfs/blank.*` 规则及 `res.app.coc.10086.cn` 静态资源域解密）。与开屏合集共用时，须排除请求阶段的 `DN/init/startInit` 拒绝规则（QX 使用 `StartUpAds.conf#out=startInit+accountListData` 配合 `opt-parser=true`），否则响应脚本无法执行 |
+
+### RW-09：模块说明（中国联通深度净化与原生五栏）
+
+中国联通 iOS `13.0300` 的全局导航/广告开关位于双层序列化的 `getclientconfig.htm`（`DTO` 字符串），且首页精选与「我的」页存在前端 WebView 硬编码兜底推广卡片，单靠 `jsonjq` 无法完整覆盖。模块版本 `0.1.0` 基于 [Tag36/Surge `unicom-ad-clean.js`](https://github.com/Tag36/Surge/blob/3f388a8ba9ecadb51369b31468f3f50cc654199a/unicom-ad-clean.js) 与 [ddgksf2013 `ChinaUnicomAds.conf`](https://github.com/ddgksf2013/Rewrite/blob/dc7fc6667117c0ed0922f7f2c2cbb746b9376844/AdBlock/ChinaUnicomAds.conf) 重构为「原生静态拦截 + 无框架单文件 `rewrites/js/china-unicom-ad-clean.js`」，剥离上游 Surge 专属持久化设置面板、签到状态管理与内联 Base64 伪造图标，三端 100% 原生兼容：
+
+| 类别 | 覆盖范围与三端实现 |
+| --- | --- |
+| 域名阻断 | `ad.10010.com`（后缀）、`smartad.10010.com`（广告点击埋点）、`playback.newbuy.chinaunicom.cn`（WebInsight 录屏上报）：Surge/Loon 使用 `DOMAIN-SUFFIX` / `DOMAIN` `REJECT`，QX 使用 `host-suffix` / `host` `reject` |
+| 请求级静态规则 | 开屏广告拉取 `get_client_adv\|get_startadv`、`getHomePageAd\|getWelcomeAd` 与首页弹窗容器 `img.client.10010.com/homepopup/` 返回空 `200`（Surge `[Map Local]`，QX/Loon `reject-200`）；瀑布流脚本 `homejingxuan12/js/(pubuliu\|1homeView)` 直接 `reject` |
+| 免重装开屏与底栏 | `accountListData.htm` 移交响应脚本清空 `adv.startup_adv.advCntList` 与 `qkActId`，保留登录账号列表并覆写本地开屏缓存（QX 配合 `StartUpAds.conf#out=startInit+accountListData` 避免请求阶段抢占）；`getclientconfig.htm` 解析 `DTO` 关闭广告/弹窗/埋点开关；`fuInter` 清空推销内容，并把固定的第 3 栏 `bottomMallKey` 覆盖为官方「签到」（跳转 `SigininApp` 页），第 4 栏 `bottomWealthKey` 覆盖为官方「通通客服」（`edop_unicom_3652df63` 小程序）；两个覆盖项各带未选中/选中双态 96×96 PNG。底栏仍为原生五项：首页、服务、签到、通通客服、我的。四张图标的真实 URL 原本 404，配置中用本地资源提供：Surge Map Local base64、Loon mock-response-body、QX 在同份 `china-unicom-ad-clean.js` 内嵌 PNG 并通过 `script-echo-response` 输出；图标只匹配 `img.client.10010.com/unicompure/` 四个精确文件名，不扩大 MITM 域名 |
+| 首页、服务页与「我的」页深度净化 | 覆盖 `queryIndexCfig/`（隐藏顶部「附近」Tab、底部购物频道栏、黑条与 eSIM 推广）、`navHome`（过滤右上角「通通/签到/客服」，保留「扫一扫」）、`query517Active`、`queryOMO/`、`queryIndexExclusiveOffers/`、`queryIndexWaterfall/`、`Nine/index/queryCfig`、`getServiceHomeMarketingBits`、`serviceReminder`（保留 `messageType === "2"` 真实流量余量提醒）、`topAdGet`、热搜词，以及全部 10 个 `clientMyPage/v\d+/api/*` 接口；向 `homejingxuan12/index.html` 与 `myinfo12/index.html` 注入精简隐藏样式，保留套餐余量与「我的订单」，隐藏宽带横幅、套餐升级、我的设备、两排推广图标、到期积分与钱包借钱卡片，同时剔除长度/编码/缓存校验头避免缓存污染 |
+| 最小 MITM | 保持 `m.client.10010.com, img.client.10010.com` 两个域名，不扩大 `activity.10010.com` 等额外解密范围 |
+
+### RW-08 / RW-09：QX 本地包接入与实机验收记录
+
+2026-12-30 至 2026-12-31，iPhone，iOS 27.3，Quantumult X 1.10.0（990/991），模块版本均为 `0.1.0`（候选包版本 `0.2.0`）。
+
+接入前已将完整配置、原联通与移动重写片段、旧 `NoAds.js` 及原 `StartUpAds.conf` 缓存备份至被忽略的 `docs/local-backups/qx-telecom-20261230/`，并先在 QX 真实脚本引擎（引擎 `#466`）完成 `china-mobile-ad-clean.js` 预检回放（`startInit` 加解密重签耗时 6 ms，非目标路径 0 ms 原样放行）。随后用户在 App 内保存了本地 `china-mobile-ad-clean.js`、`china-mobile-ad-clean.snippet`、`china-unicom-ad-clean.snippet` 与三行 `[rewrite_remote]` 变更（替换移动、联通订阅行，并将 `StartUpAds.conf` 改为 `#out=startInit` + `opt-parser=true`）。保存并刷新引用后逐行比对导出配置，确认仅这三行变化；设备加载的 `china-mobile-ad-clean.js` 与仓库源码 SHA-256 完全一致（`024c998db1ad150ad902c1ae3a25a36ca7543ebad72c543e0907897690a3e321`），`StartUpAds` 缓存已精确移除 `startInit` 行且其余规则不变。
+
+| 验收项 | 方法及实机结果 |
+| --- | --- |
+| 中国移动免重装开屏链 | 连续 3 次冷启动（TCP `#2046`、`#2603`、`#3349`），`POST /biz-orange/DN/init/startInit` 均不再被请求阶段截断，正常接收约 10.8–12.0 KB 服务端加密响应并命中 `script-response-body china-mobile-ad-clean.js`（引擎 `#21`、`#37`、`#66`），正常完成覆写 |
+| 中国移动内页与弹窗链 | 实机运行共触发 56 次 `ChinaMobileAdClean` 响应脚本（涵盖 `getNavigation`、`bottomNavigationService/getNavigationInfo`、`homePage/getTopAreaList`、`homepagePopup/getSortInfo`、`multipleInterfaces/aggregationData`、`myPageNew/getMyPageNew`、`mypage/getMyPageWaterFall`、`searchWord/getSearchWordInfo`、`SHS/codeTable/getPointConfiqUration`、`DH/toast/august/getToast`、`DH/message_query/index/getLatestPushMsg`、`DH/msg/ph/unReadTotal`），全部 `force_stop: false`、`request_count: 0`；`res.app.coc.10086.cn` 与 `h.app.coc.10086.cn` 保持 `mitm: false` |
+| 中国联通开屏与弹窗链 | 2 次冷启动中，`accountListData.htm`（TCP `#2383`、`#3277`）与首页弹窗容器 `img.client.10010.com/homepopup/index.html`（TCP `#2498`、`#2585`）均命中 `ChinaUnicomAdClean` 的 `reject-200`；`querySmartServicekhd.htm`、`queryIndexExclusiveOffers`、`pubuliu.cedfabe5.js` 均命中 `reject`；`ad.10010.com` 命中 `ChinaUnicomAdClean` 的 `reject` 分流规则 |
+| 中国联通首轮原生 jq 链（历史） | `fuInter`（TCP `#2385`、`#3279`，含新增 `fuchuangAdv_A8` 删除）、`methodType=topAdGet`（TCP `#2374`、`#3268`）、`searchScrollWord`（TCP `#2381`、`#3273`）以及「我的」页 `myWallet`、`myPoints`、`myColorfulRingtone`、`newUserInfo`、`getDeviceInfo` 全部命中原生 `jsonjq-response-body` |
+
+底栏精简经过多轮本地包迭代：移动先尝试直接删至两项导致内置五栏回退，随后保留 `iconType` 1..5 并将中间三项挖空，实机表现为五个分栏中三个无内容但仍可点击；联通先尝试空 `bottomLabel` 导致显示原生服务/权益/商城，再以透明图覆盖得到三个空白可点分栏。2026-12-31 13:51–13:52（UTC+8），用户冷启动两款 App，QX 日志确认移动与联通相关接口再次进入响应脚本，设备加载的 `china-mobile-ad-clean.js`、`china-unicom-ad-clean.js` 当时均与仓库源码哈希一致。
+
+2026-12-31 15:49–15:50（UTC+8）用户实测并反馈：移动改用 `iconType: 6` 长度占位后仍回退，内置「爱购 / 娱乐」分栏重新出现；联通使用 `isLoad: 0` + `isReservedFallback: 0` 后仍为五栏、中间三栏仍在。随后（15:57 左右）再次实测：恢复的 `iconType: 3` 占位移动方案仍显示 4 栏；仅把联通底栏槽位设为 `{}` 后仍为 5 栏。最终改为严格对齐社区已验证方案：移动完整恢复保留首页/通信/我的的三栏逻辑；联通采用上游 `v1.0.2` 的 `marketHide/caiFuHide="1"` 加 `bottomMallKey/bottomWealthKey={}` 组合。移动三栏恢复已确认；联通最新组合于 16:04 冷启动仍显示五栏，设备加载脚本哈希与仓库一致，确认该组合不能删栏。
+
+用户确认保留联通原生五栏后，按上游现行方案将 `bottomMallKey` 改为官方「签到」、`bottomWealthKey` 改为官方「通通客服」，四张双态 PNG 分别通过三端原生/回显规则提供。69 项离线测试、Surge CLI 检查和 QX 真实引擎图标回显均通过；用户随后确认图标、跳转与五个底栏项均正常工作。
+
+联通五栏中的商城/权益替换已完成实现、离线校验、QX 真实引擎图标验证和用户实机确认。`dist-rewrites/release/`（候选包版本 `0.2.0`）已通过离线测试与 Surge CLI 合成配置检查，尚未推送 `rewrites-v0.2.0` 标签或切换远程订阅，Surge 与 Loon 尚未进行这两个模块的实机客户端验收。
+
 ## 有明确触发条件再处理
 
 | 编号 | 项目与状态 | 已确认事实 | 触发条件及最小处理范围 | 验收条件 |
@@ -124,7 +173,7 @@ QX 1.10.0（990）的原本地订阅行由用户在 App 保存为上述远程稳
 - 上一轮 13 项重复记录中，11 项属于相同或等价行为，2 项为酷安和知乎的动作/脚本差异。12306、Keep、百度网盘、闲鱼、菜鸟/高德 AMDC、微信小程序与合集的相同规则，没有证明造成错误；QX 首条命中也不意味着重复脚本都会执行。不能为这些重复维护整份 fork。
 - 开屏合集中的 TestFlight 历史规则当前被 `-testflight.apple.com` 明确排除，保持即可；不为让历史条目生效而增加解密域名。
 - Google 重定向的 `https://www.google.cn/` 已能匹配 302；WeatherKit 当前实机入口也能匹配。未发现的问题不作为迁移理由。
-- SiriLLM、Sub-Store、BoxJS、YouTube、贴吧、中国联通及其他上游模块，不因原生规则数量、脚本复杂度、可跨端表达或使用了哪种 Env 而迁移。没有运行故障或明确同步需求时继续直接引用上游。
+- SiriLLM、Sub-Store、BoxJS、YouTube、贴吧及其他上游模块，不因原生规则数量、脚本复杂度、可跨端表达或使用了哪种 Env 而迁移。没有运行故障或明确同步需求时继续直接引用上游。
 - 已停用的 RevenueCat、旧网易云、旧闲鱼订阅不影响当前启用规则，暂不恢复或迁移。
 
 ## 后续实施记录要求
