@@ -1,27 +1,37 @@
 {
   "schema_version": 2,
   "mode": "release",
-  "version": "0.1.1",
-  "release_tag": "rewrites-v0.1.1",
+  "version": "0.2.0",
+  "release_tag": "rewrites-v0.2.0",
   "source": {
-    "commit": "22b0351c2878bf478ded97f0725b9535ce8494c4",
+    "commit": "c08fbcc7fdf5f288f0cf32ff6a692759a10d8876",
     "dirty": false,
     "sha256": {
       "rewrites/js/google-captcha.js": "3247f1f71cc5f783ccde337c5b182b32e44295ed0fdb7559010ffabc911ec9bc",
+      "rewrites/js/china-mobile-ad-clean.js": "fc72656f1552468fd169b7452c80270070b02958cf5e689eb5d9e42e34c1ef85",
+      "rewrites/js/china-unicom-ad-clean.js": "11778662713335c563e99b5f2b2f5337b775bcf81f6db268c37fdbddfc4f9e72",
       "rewrites/configs/surge/google-captcha.sgmodule": "8a191389af1242ffcd58ab31a616d040af5660e761ef2d1f683231cbdd403822",
       "rewrites/configs/quantumult-x/google-captcha.conf": "7c897c2bef807318bf1ad28dfbebb7a6a9acd810f15c827e9ca118713c09fa3c",
       "rewrites/configs/loon/google-captcha.plugin": "208ead89582164bb2609cbe07123d8ed8654ba6bfe9e990479fec9875a65f669",
+      "rewrites/configs/surge/china-mobile-ad-clean.sgmodule": "4972bebadd518360ca86bd58f092bc9baf00f710d84a065b0861cba01fa84b95",
+      "rewrites/configs/quantumult-x/china-mobile-ad-clean.conf": "331cf72c659ed1cdad00e556a5f7e57da17383101199680571f6e8721e076410",
+      "rewrites/configs/loon/china-mobile-ad-clean.plugin": "12deac6c93b284f22e1d67ea05e573634557b6154f9a838a8a53599946620eb6",
+      "rewrites/configs/surge/china-unicom-ad-clean.sgmodule": "6c24612f3cc8ebb03e0ffc0fe7948d05c54a3abb0a1888b714dc454a12bed0ba",
+      "rewrites/configs/quantumult-x/china-unicom-ad-clean.conf": "f73f2195d17e46a36b34d326563989cc0459e6972be2636321dc9a1923f2a4e5",
+      "rewrites/configs/loon/china-unicom-ad-clean.plugin": "a327d90dd784bd0e8a1acd13ae5563759fe7447e3b46a89ca0d03900ecb1ac22",
       "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
       "rewrites/build.mjs": "9811218d6787781180254059de705797d300497d02d77468a64f9a5af6ee3820",
-      "rewrites/modules.mjs": "bde3678fbde517e70babd620d0d9455c55005eff67688acb23fb8a51340e3e57",
-      "rewrites/tests/build.test.mjs": "e00f6f4eb2709afaed5ce07780957e5e5ff569f67cf886fb5d32b5108306430e",
-      "rewrites/tests/google-captcha.test.mjs": "dd2b1f90e13ca4715e4bf989264fc6a566851d231380a95c9f8572e3b987764d"
+      "rewrites/modules.mjs": "9de6e9f6a33bd96f7867968056d9e7f56d56d2deacb675e246cdea8a0ed64936",
+      "rewrites/tests/build.test.mjs": "275d358b03c5b3c3e03bfb09c3cc86901d463bcaea04b2ed538f11d828641331",
+      "rewrites/tests/google-captcha.test.mjs": "dd2b1f90e13ca4715e4bf989264fc6a566851d231380a95c9f8572e3b987764d",
+      "rewrites/tests/china-mobile-ad-clean.test.mjs": "a806eb0ad2badcf0e3cdfa53a846b69df6fadb36d738b6f290556e48203f9fb0",
+      "rewrites/tests/china-unicom-ad-clean.test.mjs": "2d17e2e4f9725751d5388356647b3af070e1e41017a486274e374ed53ac1451d"
     }
   },
   "modules": {
     "google-captcha": {
       "version": "0.1.1",
-      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.1.1/js/google-captcha.js",
+      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/google-captcha.js",
       "runtime": {
         "adapter": "NobyDa_Tools",
         "dependencies": []
@@ -31,6 +41,32 @@
         "quantumult-x/rewrite/google-captcha.snippet",
         "loon/plugins/google-captcha.plugin"
       ]
+    },
+    "china-mobile-ad-clean": {
+      "version": "0.1.0",
+      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/china-mobile-ad-clean.js",
+      "runtime": {
+        "adapter": "none",
+        "dependencies": []
+      },
+      "configurations": [
+        "surge/modules/china-mobile-ad-clean.sgmodule",
+        "quantumult-x/rewrite/china-mobile-ad-clean.snippet",
+        "loon/plugins/china-mobile-ad-clean.plugin"
+      ]
+    },
+    "china-unicom-ad-clean": {
+      "version": "0.1.0",
+      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/china-unicom-ad-clean.js",
+      "runtime": {
+        "adapter": "none",
+        "dependencies": []
+      },
+      "configurations": [
+        "surge/modules/china-unicom-ad-clean.sgmodule",
+        "quantumult-x/rewrite/china-unicom-ad-clean.snippet",
+        "loon/plugins/china-unicom-ad-clean.plugin"
+      ]
     }
   },
   "validation": {
@@ -38,7 +74,9 @@
     "syntax": "passed",
     "offline_tests": [
       "rewrites/tests/build.test.mjs",
-      "rewrites/tests/google-captcha.test.mjs"
+      "rewrites/tests/google-captcha.test.mjs",
+      "rewrites/tests/china-mobile-ad-clean.test.mjs",
+      "rewrites/tests/china-unicom-ad-clean.test.mjs"
     ],
     "surge_cli": "passed",
     "device_testing": "not performed by this command"
@@ -46,8 +84,16 @@
   "files": {
     "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
     "js/google-captcha.js": "3247f1f71cc5f783ccde337c5b182b32e44295ed0fdb7559010ffabc911ec9bc",
-    "surge/modules/google-captcha.sgmodule": "266a253341e964d4ca7a88cd1764fc7e553a5a705bfe8115cab4497fbed9535b",
-    "quantumult-x/rewrite/google-captcha.snippet": "2181b447f3879d8296bdc7a779bd1029e4d94102f2a9969cdd2fe36796db3812",
-    "loon/plugins/google-captcha.plugin": "3db3bc68532baeb2e39a61dbe53b5343b312d09fcc2fa1a5e351e081e7cd4d97"
+    "surge/modules/google-captcha.sgmodule": "78f99efe8e23777024fdc2b73f74e5e1b040c48e61758cfe23332014e0557aff",
+    "quantumult-x/rewrite/google-captcha.snippet": "a3dfe3eec83c2653694ce970f7d1fbb793aa8803c265c50b02237d65173ee9ad",
+    "loon/plugins/google-captcha.plugin": "37a739344924de5672b58503e0e32c786f598dc2c1caf0b612fa4beaae964877",
+    "js/china-mobile-ad-clean.js": "fc72656f1552468fd169b7452c80270070b02958cf5e689eb5d9e42e34c1ef85",
+    "surge/modules/china-mobile-ad-clean.sgmodule": "4cd5ec1f9b386f754c77b6b89e1931d1a647b4b9862f67c494a802c68bbc2cf1",
+    "quantumult-x/rewrite/china-mobile-ad-clean.snippet": "35b7c1dff3af3e47b39bd8363f496306e9c38cd19d37a2688827e9d393c211c3",
+    "loon/plugins/china-mobile-ad-clean.plugin": "b696f037eb378a20a0a2c5f37196c774d306b6d20569e00f56c9737e59891c1c",
+    "js/china-unicom-ad-clean.js": "11778662713335c563e99b5f2b2f5337b775bcf81f6db268c37fdbddfc4f9e72",
+    "surge/modules/china-unicom-ad-clean.sgmodule": "7c9c98852c3ae4211e2dc4cff255fa8854a55d93c8ecc40413c6ca0833c24d30",
+    "quantumult-x/rewrite/china-unicom-ad-clean.snippet": "8b020e42b534cf1e0376f6cbbb2042e156d63abc7b15ab9fa4e53677fab4044b",
+    "loon/plugins/china-unicom-ad-clean.plugin": "b052d626ce3b50555b43d7e2cd544ad1a9237460d9d16da528d06a7d77dd6ef1"
   }
 }
