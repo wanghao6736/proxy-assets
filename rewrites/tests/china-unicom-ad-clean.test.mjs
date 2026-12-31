@@ -38,17 +38,6 @@ function runHost(platform, { request = {}, response = {} } = {}) {
   return done[0];
 }
 
-function runEcho(url) {
-  const done = [];
-  const sandbox = {
-    $request: { url, method: 'GET', headers: {} },
-    $done: (value = {}) => done.push(value),
-  };
-  vm.runInNewContext(source, sandbox, { filename: 'china-unicom-ad-clean.js', timeout: 1000 });
-  assert.equal(done.length, 1, 'echo: $done must be called exactly once');
-  return done[0];
-}
-
 for (const platform of platforms) {
   test(`${platform}: getclientconfig.htm disables ads/telemetry and preserves unrelated skin fields`, () => {
     const rawDto = {
@@ -212,16 +201,16 @@ test('startup, home, service, and all 10 My page JSON endpoints rewrite cleanly 
         assert.equal(label.bottomMallKey.miniProgramUrl, '');
         assert.equal(label.bottomMallKey.pageType, '1');
         assert.deepEqual(label.bottomMallKey.bottomPicInfoVo.map(item => [item.title, item.iconUrl]), [
-          ['签到', 'https://img.client.10010.com/unicompure/tab_sign_unsel.png'],
-          ['签到', 'https://img.client.10010.com/unicompure/tab_sign_sel.png'],
+          ['签到', '__ASSET_BASE__/china-unicom-ad-clean/tab_sign_unsel.png'],
+          ['签到', '__ASSET_BASE__/china-unicom-ad-clean/tab_sign_sel.png'],
         ]);
         assert.equal(label.bottomWealthKey.isLoad, '1');
         assert.equal(label.bottomWealthKey.linkUrl, 'https://edop_unicom?appid=edop_unicom_3652df63&publishType=2&path=index.html');
         assert.equal(label.bottomWealthKey.miniProgramUrl, label.bottomWealthKey.linkUrl);
         assert.equal(label.bottomWealthKey.pageType, '2');
         assert.deepEqual(label.bottomWealthKey.bottomPicInfoVo.map(item => [item.title, item.iconUrl]), [
-          ['通通客服', 'https://img.client.10010.com/unicompure/tab_kefu_unsel.png'],
-          ['通通客服', 'https://img.client.10010.com/unicompure/tab_kefu_sel.png'],
+          ['通通客服', '__ASSET_BASE__/china-unicom-ad-clean/tab_kefu_unsel.png'],
+          ['通通客服', '__ASSET_BASE__/china-unicom-ad-clean/tab_kefu_sel.png'],
         ]);
         assert.equal('bottomServiceKey' in obj['HomeFusion.bottomLabel'], false);
         assert.deepEqual(label.bottomTongtongKey, {});
@@ -502,7 +491,7 @@ test('serviceReminder preserves genuine data-usage warning and fails open on uns
   }
 });
 
-test('embedded tab icons echo as PNGs and match Surge/Loon map-local copies', () => {
+test('tab icons are standalone PNG assets and configs contain no embedded icon data', () => {
   const expectedSizes = {
     'tab_sign_unsel.png': 3033,
     'tab_sign_sel.png': 2649,
@@ -510,19 +499,19 @@ test('embedded tab icons echo as PNGs and match Surge/Loon map-local copies', ()
     'tab_kefu_sel.png': 4062,
   };
   for (const [name, size] of Object.entries(expectedSizes)) {
-    const embedded = source.match(new RegExp(`'${name}': '([^']+)'`))?.[1];
-    assert.ok(embedded, `missing embedded icon ${name}`);
-    const result = runEcho(`https://img.client.10010.com/unicompure/${name}?v=2`);
-    assert.equal(result.status, 'HTTP/1.1 200 OK');
-    assert.equal(result.headers['Content-Type'], 'image/png');
-    assert.equal(result.headers['Cache-Control'], 'no-cache');
-    const bytes = new Uint8Array(result.bodyBytes);
+    const bytes = readFileSync(new URL(`../assets/china-unicom-ad-clean/${name}`, import.meta.url));
     assert.equal(bytes.length, size, name);
     assert.deepEqual([...bytes.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], name);
-    assert.ok(surgeConfig.includes(`data="${embedded}"`), `Surge icon mismatch: ${name}`);
-    assert.ok(loonConfig.includes(`data="${embedded}"`), `Loon icon mismatch: ${name}`);
   }
-  assert.deepEqual(plain(runEcho('https://evil.example/unicompure/tab_sign_unsel.png')), {});
+  for (const [label, text] of [
+    ['source', source],
+    ['surge', surgeConfig],
+    ['qx', qxConfig],
+    ['loon', loonConfig],
+  ]) {
+    assert.ok(!text.includes('iVBORw0KGgo'), `${label} still contains embedded PNG data`);
+    assert.ok(!text.includes('unicompure'), `${label} still contains legacy icon mock rules`);
+  }
 });
 
 test('all three client configurations keep identical rules, script pattern, and minimal MITM hosts', () => {
@@ -558,12 +547,10 @@ test('all three client configurations keep identical rules, script pattern, and 
   assert.ok(qxConfig.includes(`${jsReject} url reject`));
   assert.ok(loonConfig.includes(`${jsReject} reject`));
 
-  for (const name of ['tab_sign_unsel.png', 'tab_sign_sel.png', 'tab_kefu_unsel.png', 'tab_kefu_sel.png']) {
-    const pattern = `^https?:\\/\\/img\\.client\\.10010\\.com\\/unicompure\\/${name.replace('.', '\\.')}(?:\\?.*)?$`;
-    assert.ok(surgeConfig.includes(`${pattern} data-type=base64 data="`), `Surge icon rule: ${name}`);
-    assert.ok(qxConfig.includes(`${pattern} url script-echo-response china-unicom-ad-clean.js`), `QX icon rule: ${name}`);
-    assert.ok(loonConfig.includes(`${pattern} mock-response-body data-type=png data="`), `Loon icon rule: ${name}`);
-  }
+  assert.ok(source.includes("const TAB_ICON_BASE = '__ASSET_BASE__/china-unicom-ad-clean/'"));
+  assert.ok(source.includes('iconPrefix: \'tab_sign\''));
+  assert.ok(source.includes('iconPrefix: \'tab_kefu\''));
+  assert.ok(!qxConfig.includes('script-echo-response'));
 
   const surgePattern = surgeConfig.match(/pattern=([^,\s]+)/)?.[1];
   const qxPattern = qxConfig.match(/^(\^https\?:\S+)\s+url\s+script-response-body\s+china-unicom-ad-clean\.js$/m)?.[1];

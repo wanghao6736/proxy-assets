@@ -61,6 +61,10 @@ export async function createArtifacts(mode, definition = catalog, sourceRoot = r
   const { releaseVersion: version, modules: moduleList } = definition;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid package version');
   const tag = `rewrites-v${version}`;
+  const assetBase = mode === 'release'
+    ? `https://raw.githubusercontent.com/wanghao6736/proxy-assets/${tag}/assets`
+    : 'https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/rewrites/assets';
+  const renderAssets = text => text.replaceAll('__ASSET_BASE__', assetBase);
   const readSource = path => readFile(join(sourceRoot, path), 'utf8');
   const files = new Map([['LICENSE', await readSource('LICENSE')]]);
   const records = {};
@@ -75,7 +79,7 @@ export async function createArtifacts(mode, definition = catalog, sourceRoot = r
       throw new Error(`Invalid or duplicate module ID: ${module.id}`);
     }
     if (!module.configurations.length) throw new Error(`Missing configurations: ${module.id}`);
-    const source = module.js ? await readSource(module.js) : null;
+    const source = module.js ? renderAssets(await readSource(module.js)) : null;
     const metadata = header(source ?? await readSource(module.configurations[0][0]), !!source);
     const scriptName = module.js ? basename(module.js) : null;
     const scriptURL = scriptName && (mode === 'release'
@@ -87,13 +91,31 @@ export async function createArtifacts(mode, definition = catalog, sourceRoot = r
       if (JSON.stringify(header(config, false)) !== JSON.stringify(metadata)) {
         throw new Error(`Header differs within module ${module.id}: ${input}`);
       }
-      add(output, renderConfig(config, scriptName, scriptURL, metadata.version));
+      add(output, renderAssets(renderConfig(config, scriptName, scriptURL, metadata.version)));
+    }
+    const assets = [];
+    for (const asset of module.assets ?? []) {
+      if (!Array.isArray(asset) || asset.length !== 2) {
+        throw new Error(`Invalid asset mapping in module ${module.id}`);
+      }
+      const [input, output] = asset;
+      if (!output.startsWith(`assets/${module.id}/`)) {
+        throw new Error(`Asset must be packaged under assets/${module.id}/: ${output}`);
+      }
+      add(output, await readFile(join(sourceRoot, input)));
+      assets.push(output);
+    }
+    for (const [path, content] of files) {
+      if (typeof content === 'string' && content.includes('__ASSET_BASE__')) {
+        throw new Error(`Unresolved asset placeholder in ${path}`);
+      }
     }
     records[module.id] = {
       version: metadata.version,
       script_reference: scriptURL,
       runtime: { adapter: module.js ? module.adapter ?? 'none' : 'native', dependencies: [] },
       configurations: module.configurations.map(([, output]) => output),
+      assets,
     };
   }
   return { files, version, tag, modules: records };
@@ -157,6 +179,7 @@ async function main() {
 
   const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   const inputs = [...new Set([...scripts, ...modules.flatMap(module => module.configurations.map(([path]) => path)),
+    ...modules.flatMap(module => (module.assets ?? []).map(([path]) => path)),
     'LICENSE', 'rewrites/build.mjs', 'rewrites/modules.mjs', ...tests])];
   const inputHashes = Object.fromEntries(await Promise.all(inputs.map(async path => [path, sha256(await read(path))])));
   const source = {

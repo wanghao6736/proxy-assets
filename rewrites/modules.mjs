@@ -1,5 +1,5 @@
 // Package version is independent of each module's header version.
-export const releaseVersion = '0.2.0';
+export const releaseVersion = '0.2.1';
 
 // Explicit source/output allowlist. Omit js and adapter for native-only modules.
 export const modules = [
@@ -31,6 +31,12 @@ export const modules = [
       ['rewrites/configs/surge/china-unicom-ad-clean.sgmodule', 'surge/modules/china-unicom-ad-clean.sgmodule'],
       ['rewrites/configs/quantumult-x/china-unicom-ad-clean.conf', 'quantumult-x/rewrite/china-unicom-ad-clean.snippet'],
       ['rewrites/configs/loon/china-unicom-ad-clean.plugin', 'loon/plugins/china-unicom-ad-clean.plugin'],
+    ],
+    assets: [
+      ['rewrites/assets/china-unicom-ad-clean/tab_sign_unsel.png', 'assets/china-unicom-ad-clean/tab_sign_unsel.png'],
+      ['rewrites/assets/china-unicom-ad-clean/tab_sign_sel.png', 'assets/china-unicom-ad-clean/tab_sign_sel.png'],
+      ['rewrites/assets/china-unicom-ad-clean/tab_kefu_unsel.png', 'assets/china-unicom-ad-clean/tab_kefu_unsel.png'],
+      ['rewrites/assets/china-unicom-ad-clean/tab_kefu_sel.png', 'assets/china-unicom-ad-clean/tab_kefu_sel.png'],
     ],
     tests: ['rewrites/tests/china-unicom-ad-clean.test.mjs'],
   },

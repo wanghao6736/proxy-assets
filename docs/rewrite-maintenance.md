@@ -179,7 +179,7 @@ rewrites 产物分支及对应发布 tag
   MANIFEST.json                       # 本次重写发布来源、文件摘要和验证范围
 ```
 
-- `<id>` 使用稳定的小写连字符名称；以功能命名，不加客户端前缀。文件路径是外部订阅接口，发布后不随意改名。
+- `<id>` 使用稳定的小写连字符名称，采用 `<应用>-<用途>` 形式，不只用应用名（如 `china-mobile-ad-clean`）。文件路径是外部订阅接口，发布后不随意改名。
 - 配置适配不需要创建 JS 或引入环境库；独立小脚本统一放 `js/`，三端引用同一个文件，不分客户端复制。需要多个入口复用时再提取到 `lib/`。
 - 三端配置模板分别维护，只替换版本、脚本基址等明确占位符，不先建立跨客户端配置 DSL 或自动语法转换器。
 - 原有顶层 `surge/`、`quantumult-x/`、`loon/` 中的完整 profile 保持现有职责，按需引用新产物；不再向旧 QX 专属 JS 目录添加新的共用业务脚本。
@@ -199,15 +199,15 @@ node rewrites/build.mjs local
 node rewrites/build.mjs release
 ```
 
-`rewrites/modules.mjs` 导出包版本 `releaseVersion` 和 `modules` 清单。每项登记稳定 `id`、`configurations` 输入/输出路径对，以及按需提供的 `js`、`adapter` 和 `tests` 列表；纯原生模块省略 `js` 和 `adapter`。当前清单显式登记 GoogleCAPTCHA、ChinaMobileAdClean 与 ChinaUnicomAdClean；新增模块须按已确认的维护范围显式加入。
+`rewrites/modules.mjs` 导出包版本 `releaseVersion` 和 `modules` 清单。每项登记稳定 `id`、`configurations` 输入/输出路径对，以及按需提供的 `js`、`adapter`、`assets` 和 `tests` 列表；纯原生模块省略 `js` 和 `adapter`。当前清单显式登记 GoogleCAPTCHA、ChinaMobileAdClean 与 ChinaUnicomAdClean；新增模块须按已确认的维护范围显式加入。
 
 源配置中的脚本使用本地文件名引用，例如 `google-captcha.js`。含 JS 模块的每份配置须至少引用该模块的共享 JS 一次，可在多个规则中重复引用；不允许混入其他脚本。纯原生模块不得含脚本执行引用。构建器先检查模块头部、版本和引用，再运行所有登记的离线测试及 JS 语法检查；每种候选包的 Surge 模块合成最小 profile 后执行 `surge-cli --check`。合成时按空 profile 处理 `%APPEND%` / `%INSERT%`，不改产物本身；该检查不证明与实机完整配置无冲突。
 
-构建需要 Node.js 22；有 Surge 配置时还需要 Surge CLI。使用 `SURGE_CLI` 指定路径，未设置时优先使用 `/Applications/Surge.app/Contents/Applications/surge-cli`，否则从 `PATH` 查找。CLI 缺失或检查失败会停止构建；没有 Surge 配置时 manifest 标记为不适用。所有检查成功后才覆盖对应的 `dist-rewrites/<mode>/` 目录。显式白名单只交付清单中的共用 JS（如有）、客户端配置、根 LICENSE 和 MANIFEST，不复制设备配置、备份、测试 harness 或整个源码目录。
+构建需要 Node.js 22；有 Surge 配置时还需要 Surge CLI。使用 `SURGE_CLI` 指定路径，未设置时优先使用 `/Applications/Surge.app/Contents/Applications/surge-cli`，否则从 `PATH` 查找。CLI 缺失或检查失败会停止构建；没有 Surge 配置时 manifest 标记为不适用。所有检查成功后才覆盖对应的 `dist-rewrites/<mode>/` 目录。显式白名单只交付清单中的共用 JS（如有）、客户端配置、登记的 `assets/<id>/` 静态资源、根 LICENSE 和 MANIFEST，不复制设备配置、备份、测试 harness 或整个源码目录。
 
-本地包保持文件名引用；远程包根据独立包版本生成 `rewrites-v<releaseVersion>`，仅替换配置中的 `script-path=` 或 QX `url script-*` 执行引用，同一模块各端指向同一个 JS URL。注释中的来源和示例引用不参与替换，JS 内容和规则行为不变；纯原生配置保持原文。QX 交付文件统一为 `.snippet`，可供本地资源写入和远程订阅使用；源模板仍为 `.conf`。新增模块或调整交付内容时更新包版本，各模块版本仅随该模块内容变化。
+本地包保持文件名引用；远程包根据独立包版本生成 `rewrites-v<releaseVersion>`，替换配置中的 `script-path=` 或 QX `url script-*` 执行引用，同一模块各端指向同一个 JS URL。源码中的 `__ASSET_BASE__` 在 JS/配置中按模式替换：本地包指向 `main` 分支源码下的 `rewrites/assets/`，远程包指向 `rewrites-v<releaseVersion>/assets/`；资源文件必须通过 `modules.mjs` 的 `assets` 输入/输出对显式登记，并随包写入 `assets/<id>/`。注释中的来源和示例引用不参与脚本替换，JS 业务逻辑不变；纯原生配置保持原文。QX 交付文件统一为 `.snippet`，可供本地资源写入和远程订阅使用；源模板仍为 `.conf`。新增模块或调整交付内容时更新包版本，各模块版本仅随该模块内容变化。
 
-每包的 MANIFEST 使用 schema 2，记录真实 HEAD、参与构建文件是否未提交、输入及产物摘要、Node 版本和离线检查项；`modules` 逐项记录模块版本、脚本引用、适配方案和配置输出路径，纯原生模块的脚本引用为 `null`、适配方案为 `native`。未提交内容通过摘要标识，不伪称已包含在 HEAD 中；实机结果仍查阅验收记录，不能由自动测试推导。`release` 表示发布候选，不创建 tag、不推送、不验证尚未存在的 URL，也不修改客户端。
+每包的 MANIFEST 使用 schema 2，记录真实 HEAD、参与构建文件是否未提交、输入及产物摘要、Node 版本和离线检查项；`modules` 逐项记录模块版本、脚本引用、适配方案、配置输出路径和静态资源输出路径，纯原生模块的脚本引用为 `null`、适配方案为 `native`。未提交内容通过摘要标识，不伪称已包含在 HEAD 中；实机结果仍查阅验收记录，不能由自动测试推导。`release` 表示发布候选，不创建 tag、不推送、不验证尚未存在的 URL，也不修改客户端。
 
 | 位置 | 内容与写入方 |
 | --- | --- |

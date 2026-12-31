@@ -29,7 +29,7 @@ node rewrites/build.mjs
 | `dist-rewrites/local/` | 本地文件名，供设备测试 |
 | `dist-rewrites/release/` | 同一不可变版本 URL，供发布准备 |
 
-交付包包含清单中的共用 JS（如有）、客户端配置、LICENSE 和 MANIFEST。MANIFEST 记录源码与产物摘要、各模块版本、脚本引用和验证范围。生成过程只处理明确列出的文件，不修改源码、设备或远程分支；远程包生成不代表已经发布。
+交付包包含清单中的共用 JS（如有）、客户端配置、登记资源（如有）、LICENSE 和 MANIFEST。MANIFEST 记录源码与产物摘要、各模块版本、脚本引用和验证范围。生成过程只处理明确列出的文件，不修改源码、设备或远程分支；远程包生成不代表已经发布。
 
 重写暂未接入发布 CI，按 [发布步骤](../docs/rewrite-maintenance.md#4-产物准备版本与发布) 手动串行执行：先推送产物的不可变 `rewrites-v<releaseVersion>` tag，验证资源可获取及摘要，再更新 `rewrites` 稳定分支。实机接入先备份，验证范围记录在处理清单。
 

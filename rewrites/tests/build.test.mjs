@@ -13,6 +13,10 @@ const unicomScript = readFileSync(new URL('../js/china-unicom-ad-clean.js', impo
 const license = readFileSync(new URL('../../LICENSE', import.meta.url), 'utf8');
 const outputs = [
   'LICENSE',
+  'assets/china-unicom-ad-clean/tab_kefu_sel.png',
+  'assets/china-unicom-ad-clean/tab_kefu_unsel.png',
+  'assets/china-unicom-ad-clean/tab_sign_sel.png',
+  'assets/china-unicom-ad-clean/tab_sign_unsel.png',
   'js/china-mobile-ad-clean.js',
   'js/china-unicom-ad-clean.js',
   'js/google-captcha.js',
@@ -37,8 +41,20 @@ for (const mode of ['local', 'release']) {
     assert.deepEqual([...files.keys()].sort(), outputs);
     assert.equal(files.get('js/google-captcha.js'), googleScript);
     assert.equal(files.get('js/china-mobile-ad-clean.js'), cmccScript);
-    assert.equal(files.get('js/china-unicom-ad-clean.js'), unicomScript);
+    const expectedUnicom = unicomScript.replaceAll(
+      '__ASSET_BASE__',
+      mode === 'release'
+        ? `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v${releaseVersion}/assets`
+        : 'https://raw.githubusercontent.com/wanghao6736/proxy-assets/main/rewrites/assets',
+    );
+    assert.equal(files.get('js/china-unicom-ad-clean.js'), expectedUnicom);
+    assert.ok(!files.get('js/china-unicom-ad-clean.js').includes('__ASSET_BASE__'));
     assert.equal(files.get('LICENSE'), license);
+    for (const name of ['tab_kefu_sel.png', 'tab_kefu_unsel.png', 'tab_sign_sel.png', 'tab_sign_unsel.png']) {
+      const sourceAsset = readFileSync(new URL(`../assets/china-unicom-ad-clean/${name}`, import.meta.url));
+      assert.ok(Buffer.isBuffer(files.get(`assets/china-unicom-ad-clean/${name}`)));
+      assert.ok(sourceAsset.equals(files.get(`assets/china-unicom-ad-clean/${name}`)));
+    }
   });
 }
 
@@ -49,6 +65,12 @@ test('local package uses each module local script name or native null reference 
   assert.equal(modules['china-mobile-ad-clean'].script_reference, 'china-mobile-ad-clean.js');
   assert.equal(modules['china-unicom-ad-clean'].script_reference, 'china-unicom-ad-clean.js');
   assert.deepEqual(modules['china-unicom-ad-clean'].runtime, { adapter: 'none', dependencies: [] });
+  assert.deepEqual(modules['china-unicom-ad-clean'].assets, [
+    'assets/china-unicom-ad-clean/tab_sign_unsel.png',
+    'assets/china-unicom-ad-clean/tab_sign_sel.png',
+    'assets/china-unicom-ad-clean/tab_kefu_unsel.png',
+    'assets/china-unicom-ad-clean/tab_kefu_sel.png',
+  ]);
   for (const mod of registeredModules) {
     const expected = mod.js ? [mod.js.split('/').pop()] : [];
     for (const [, output] of mod.configurations) {
