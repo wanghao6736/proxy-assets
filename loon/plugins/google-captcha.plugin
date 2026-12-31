@@ -6,7 +6,7 @@
 # @Updated: 2026-12-30 @wanghao6736
 
 [Script]
-http-response ^https:\/\/www\.google\.com(?::443)?\/search\?(?:[^#]*&)?q= script-path=https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/google-captcha.js,requires-body=1,timeout=10,tag=GoogleCAPTCHA
+http-response ^https:\/\/www\.google\.com(?::443)?\/search\?(?:[^#]*&)?q= script-path=https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/js/google-captcha.js,requires-body=1,timeout=10,tag=GoogleCAPTCHA
 
 [MITM]
 hostname = www.google.com

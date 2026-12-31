@@ -1,37 +1,41 @@
 {
   "schema_version": 2,
   "mode": "release",
-  "version": "0.2.0",
-  "release_tag": "rewrites-v0.2.0",
+  "version": "0.2.1",
+  "release_tag": "rewrites-v0.2.1",
   "source": {
-    "commit": "c08fbcc7fdf5f288f0cf32ff6a692759a10d8876",
+    "commit": "2d480c2656ce7d45adeb7478a8b793a4628d202d",
     "dirty": false,
     "sha256": {
       "rewrites/js/google-captcha.js": "3247f1f71cc5f783ccde337c5b182b32e44295ed0fdb7559010ffabc911ec9bc",
       "rewrites/js/china-mobile-ad-clean.js": "fc72656f1552468fd169b7452c80270070b02958cf5e689eb5d9e42e34c1ef85",
-      "rewrites/js/china-unicom-ad-clean.js": "11778662713335c563e99b5f2b2f5337b775bcf81f6db268c37fdbddfc4f9e72",
+      "rewrites/js/china-unicom-ad-clean.js": "9f606305127080a87e8447b14dbbcc47fd9fdcdc689e0ffc248c601391568aef",
       "rewrites/configs/surge/google-captcha.sgmodule": "8a191389af1242ffcd58ab31a616d040af5660e761ef2d1f683231cbdd403822",
       "rewrites/configs/quantumult-x/google-captcha.conf": "7c897c2bef807318bf1ad28dfbebb7a6a9acd810f15c827e9ca118713c09fa3c",
       "rewrites/configs/loon/google-captcha.plugin": "208ead89582164bb2609cbe07123d8ed8654ba6bfe9e990479fec9875a65f669",
       "rewrites/configs/surge/china-mobile-ad-clean.sgmodule": "4972bebadd518360ca86bd58f092bc9baf00f710d84a065b0861cba01fa84b95",
       "rewrites/configs/quantumult-x/china-mobile-ad-clean.conf": "331cf72c659ed1cdad00e556a5f7e57da17383101199680571f6e8721e076410",
       "rewrites/configs/loon/china-mobile-ad-clean.plugin": "12deac6c93b284f22e1d67ea05e573634557b6154f9a838a8a53599946620eb6",
-      "rewrites/configs/surge/china-unicom-ad-clean.sgmodule": "6c24612f3cc8ebb03e0ffc0fe7948d05c54a3abb0a1888b714dc454a12bed0ba",
-      "rewrites/configs/quantumult-x/china-unicom-ad-clean.conf": "f73f2195d17e46a36b34d326563989cc0459e6972be2636321dc9a1923f2a4e5",
-      "rewrites/configs/loon/china-unicom-ad-clean.plugin": "a327d90dd784bd0e8a1acd13ae5563759fe7447e3b46a89ca0d03900ecb1ac22",
+      "rewrites/configs/surge/china-unicom-ad-clean.sgmodule": "c414e42afa545d0e411a5a41352a6a2e17f536f4b85db5ba3eef138a4692426b",
+      "rewrites/configs/quantumult-x/china-unicom-ad-clean.conf": "57439bde9e812198729184536d1de680a316ea7f5929b0801302ebcdf1c88a6b",
+      "rewrites/configs/loon/china-unicom-ad-clean.plugin": "a9cb892cbb61b6aa3e345a855f9158637c3a2fbba4d9b337a6556a13c4e0de94",
+      "rewrites/assets/china-unicom-ad-clean/tab_sign_unsel.png": "8af6a6eede6425e82547a1e5f7a1b1ce973f935e2639a6391dbb260868c8ec25",
+      "rewrites/assets/china-unicom-ad-clean/tab_sign_sel.png": "afe32e7f22851b982ec96df89ab675d7f248dac7575b2a485e734ba28f80a9f2",
+      "rewrites/assets/china-unicom-ad-clean/tab_kefu_unsel.png": "c73aa3fa0258500aaf93eda17e0b4b96010cfa1bbb626f7411523f3546f9b4c6",
+      "rewrites/assets/china-unicom-ad-clean/tab_kefu_sel.png": "325c96c55f7d98a0c18e41153aa581ba395dbcfbb0b0184aae330419f0e5f8b3",
       "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-      "rewrites/build.mjs": "9811218d6787781180254059de705797d300497d02d77468a64f9a5af6ee3820",
-      "rewrites/modules.mjs": "9de6e9f6a33bd96f7867968056d9e7f56d56d2deacb675e246cdea8a0ed64936",
-      "rewrites/tests/build.test.mjs": "275d358b03c5b3c3e03bfb09c3cc86901d463bcaea04b2ed538f11d828641331",
+      "rewrites/build.mjs": "d26b8dd27a34086ea97838b1b7d4702fe358284ee3ccfd13efbc93fb3dfde639",
+      "rewrites/modules.mjs": "f09ed601318c8707b4a298c9dd5e07f7584bdaccedcb1662bbd5adcd708f7edc",
+      "rewrites/tests/build.test.mjs": "83ede7695969d5d6e93a51176575953c4709200a4720122f72aafccdd1ae39c2",
       "rewrites/tests/google-captcha.test.mjs": "dd2b1f90e13ca4715e4bf989264fc6a566851d231380a95c9f8572e3b987764d",
       "rewrites/tests/china-mobile-ad-clean.test.mjs": "a806eb0ad2badcf0e3cdfa53a846b69df6fadb36d738b6f290556e48203f9fb0",
-      "rewrites/tests/china-unicom-ad-clean.test.mjs": "2d17e2e4f9725751d5388356647b3af070e1e41017a486274e374ed53ac1451d"
+      "rewrites/tests/china-unicom-ad-clean.test.mjs": "b9060927551502db3144147011772e5ec3a8c6bc92361d2d02605243434a2def"
     }
   },
   "modules": {
     "google-captcha": {
       "version": "0.1.1",
-      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/google-captcha.js",
+      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/js/google-captcha.js",
       "runtime": {
         "adapter": "NobyDa_Tools",
         "dependencies": []
@@ -40,11 +44,12 @@
         "surge/modules/google-captcha.sgmodule",
         "quantumult-x/rewrite/google-captcha.snippet",
         "loon/plugins/google-captcha.plugin"
-      ]
+      ],
+      "assets": []
     },
     "china-mobile-ad-clean": {
       "version": "0.1.0",
-      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/china-mobile-ad-clean.js",
+      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/js/china-mobile-ad-clean.js",
       "runtime": {
         "adapter": "none",
         "dependencies": []
@@ -53,11 +58,12 @@
         "surge/modules/china-mobile-ad-clean.sgmodule",
         "quantumult-x/rewrite/china-mobile-ad-clean.snippet",
         "loon/plugins/china-mobile-ad-clean.plugin"
-      ]
+      ],
+      "assets": []
     },
     "china-unicom-ad-clean": {
-      "version": "0.1.0",
-      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/china-unicom-ad-clean.js",
+      "version": "0.1.1",
+      "script_reference": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/js/china-unicom-ad-clean.js",
       "runtime": {
         "adapter": "none",
         "dependencies": []
@@ -66,6 +72,12 @@
         "surge/modules/china-unicom-ad-clean.sgmodule",
         "quantumult-x/rewrite/china-unicom-ad-clean.snippet",
         "loon/plugins/china-unicom-ad-clean.plugin"
+      ],
+      "assets": [
+        "assets/china-unicom-ad-clean/tab_sign_unsel.png",
+        "assets/china-unicom-ad-clean/tab_sign_sel.png",
+        "assets/china-unicom-ad-clean/tab_kefu_unsel.png",
+        "assets/china-unicom-ad-clean/tab_kefu_sel.png"
       ]
     }
   },
@@ -84,16 +96,20 @@
   "files": {
     "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
     "js/google-captcha.js": "3247f1f71cc5f783ccde337c5b182b32e44295ed0fdb7559010ffabc911ec9bc",
-    "surge/modules/google-captcha.sgmodule": "78f99efe8e23777024fdc2b73f74e5e1b040c48e61758cfe23332014e0557aff",
-    "quantumult-x/rewrite/google-captcha.snippet": "a3dfe3eec83c2653694ce970f7d1fbb793aa8803c265c50b02237d65173ee9ad",
-    "loon/plugins/google-captcha.plugin": "37a739344924de5672b58503e0e32c786f598dc2c1caf0b612fa4beaae964877",
+    "surge/modules/google-captcha.sgmodule": "dda27b9da0ad7e5eb4ccf5a8e4c65331531d99af58c1b3c9809916a212134ea9",
+    "quantumult-x/rewrite/google-captcha.snippet": "0535b909776f480ebdc0249ce2689cd2947e30e186a6056cf926aa86076826ab",
+    "loon/plugins/google-captcha.plugin": "6990a884136704589acebcd916f6ac66efebe8be31d6e889cc632a98177129fb",
     "js/china-mobile-ad-clean.js": "fc72656f1552468fd169b7452c80270070b02958cf5e689eb5d9e42e34c1ef85",
-    "surge/modules/china-mobile-ad-clean.sgmodule": "4cd5ec1f9b386f754c77b6b89e1931d1a647b4b9862f67c494a802c68bbc2cf1",
-    "quantumult-x/rewrite/china-mobile-ad-clean.snippet": "35b7c1dff3af3e47b39bd8363f496306e9c38cd19d37a2688827e9d393c211c3",
-    "loon/plugins/china-mobile-ad-clean.plugin": "b696f037eb378a20a0a2c5f37196c774d306b6d20569e00f56c9737e59891c1c",
-    "js/china-unicom-ad-clean.js": "11778662713335c563e99b5f2b2f5337b775bcf81f6db268c37fdbddfc4f9e72",
-    "surge/modules/china-unicom-ad-clean.sgmodule": "7c9c98852c3ae4211e2dc4cff255fa8854a55d93c8ecc40413c6ca0833c24d30",
-    "quantumult-x/rewrite/china-unicom-ad-clean.snippet": "8b020e42b534cf1e0376f6cbbb2042e156d63abc7b15ab9fa4e53677fab4044b",
-    "loon/plugins/china-unicom-ad-clean.plugin": "b052d626ce3b50555b43d7e2cd544ad1a9237460d9d16da528d06a7d77dd6ef1"
+    "surge/modules/china-mobile-ad-clean.sgmodule": "ae7ffd2cd2a483c0dde2de4cb6e4f86a5f7612a33c0136aa644d4091e0bf1bb1",
+    "quantumult-x/rewrite/china-mobile-ad-clean.snippet": "7840da1732d4ff8389c4251a73cc9c15b1b749090772d8cd6d55103e195bd06d",
+    "loon/plugins/china-mobile-ad-clean.plugin": "4a9703d0319997a4eeb23c31dbc11014e656e84c46bd8043b17d7a13b4fb2431",
+    "js/china-unicom-ad-clean.js": "44d339489325d64e7bdeca411663cc4498f8653339b4375be68184666bb74fb9",
+    "surge/modules/china-unicom-ad-clean.sgmodule": "107e37b1b67d3b394ab60b6227a5b827b4dce8d54a2d0c1087aedb908d9274ed",
+    "quantumult-x/rewrite/china-unicom-ad-clean.snippet": "61007b498333dae7436e172586ca1d75d3285b791164e7d60493ac3cc24eea81",
+    "loon/plugins/china-unicom-ad-clean.plugin": "2758f1213ba169f0285bd19b6f687534907598ddd38b727b52d19fe9f8999b4a",
+    "assets/china-unicom-ad-clean/tab_sign_unsel.png": "fb2903c3a44030869fdca91837fbf20bc1a8500693d05f3013ac19c9d7f8a929",
+    "assets/china-unicom-ad-clean/tab_sign_sel.png": "37ee133001edb135d5592d13372476800862de37318555b9f5ab4e4d23c66f16",
+    "assets/china-unicom-ad-clean/tab_kefu_unsel.png": "d71f84b8c7c80b84101f0e8fbc3b76ab10fe2e545db535fa1fff6b37d808afd7",
+    "assets/china-unicom-ad-clean/tab_kefu_sel.png": "484de9f92ba6bf0715d9ce27613ae5c75e09054775c116b3c880330079842fa5"
   }
 }

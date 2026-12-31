@@ -5,7 +5,7 @@
 # @Updated: 2026-12-31 @wanghao6736
 
 [Script]
-http-response ^https?:\/\/(?:client|apm)\.app\.coc\.10086\.cn(?::(?:80|443))?\/biz-orange\/(?:DN\/(?:init\/(?:startInit|getNavigation)|bottomNavigationService\/getNavigationInfo|homePage\/(?:getTopAreaList|getPopupInfo)|homepagePopup\/getSortInfo|multipleInterfaces\/aggregationData|myPageNew\/getMyPageNew|mypage\/getMyPageWaterFall|searchWord\/getSearchWordInfo)|SHS\/codeTable\/(?:getHomeCodeTableList|getPointConfiqUration)|DH\/(?:toast\/august\/getToast|message_query\/index\/getLatestPushMsg|msg\/ph\/unReadTotal))(?:\?|$) script-path=https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/china-mobile-ad-clean.js,requires-body=1,timeout=10,tag=ChinaMobileAdClean
+http-response ^https?:\/\/(?:client|apm)\.app\.coc\.10086\.cn(?::(?:80|443))?\/biz-orange\/(?:DN\/(?:init\/(?:startInit|getNavigation)|bottomNavigationService\/getNavigationInfo|homePage\/(?:getTopAreaList|getPopupInfo)|homepagePopup\/getSortInfo|multipleInterfaces\/aggregationData|myPageNew\/getMyPageNew|mypage\/getMyPageWaterFall|searchWord\/getSearchWordInfo)|SHS\/codeTable\/(?:getHomeCodeTableList|getPointConfiqUration)|DH\/(?:toast\/august\/getToast|message_query\/index\/getLatestPushMsg|msg\/ph\/unReadTotal))(?:\?|$) script-path=https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/js/china-mobile-ad-clean.js,requires-body=1,timeout=10,tag=ChinaMobileAdClean
 
 [MITM]
 hostname = client.app.coc.10086.cn, apm.app.coc.10086.cn
