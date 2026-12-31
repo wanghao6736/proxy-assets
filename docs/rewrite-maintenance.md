@@ -234,6 +234,18 @@ https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/quantumult-x
 https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.1.1/js/google-captcha.js
 ```
 
+包版本 0.2.0 继续采用同一规则，新增两个模块：
+
+```text
+稳定订阅：
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/quantumult-x/rewrite/china-mobile-ad-clean.snippet
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/quantumult-x/rewrite/china-unicom-ad-clean.snippet
+
+对应不可变 JS：
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/china-mobile-ad-clean.js
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.0/js/china-unicom-ad-clean.js
+```
+
 手动发布顺序：
 
 1. 审查并提交推送源码与文档，确认目标 tag 尚不存在；在干净源码上重新运行构建，核对 manifest 的源码提交、`dirty: false`、文件白名单和摘要，并扫描敏感内容。
