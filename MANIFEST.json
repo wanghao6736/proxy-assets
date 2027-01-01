@@ -1,0 +1,257 @@
+{
+  "schema_version": 2,
+  "generated_by": {
+    "tool": "rulebuild",
+    "source_commit": "d84c9c9",
+    "hosting_base_url": "https://raw.githubusercontent.com/wanghao6736/proxy-assets/rules"
+  },
+  "generated_at": "2027-01-01T03:27:39+00:00",
+  "rulesets": [
+    "LAN",
+    "AdBlock",
+    "Academic",
+    "AI",
+    "Residential",
+    "Streaming",
+    "Apple",
+    "Telegram",
+    "Proxy",
+    "China"
+  ],
+  "counts": {
+    "loon_rulesets": 10,
+    "loon_rule_files": 10,
+    "loon_bindings": 1,
+    "mihomo_rulesets": 10,
+    "mihomo_rule_files": 20,
+    "mihomo_bindings": 2,
+    "quantumult-x_rulesets": 10,
+    "quantumult-x_rule_files": 10,
+    "quantumult-x_bindings": 1,
+    "surge_rulesets": 10,
+    "surge_rule_files": 10,
+    "surge_bindings": 1
+  },
+  "files": {
+    "loon/rules/AI.list": {
+      "sha256_16": "71b4da39df13296b",
+      "lines": 257
+    },
+    "loon/rules/Academic.list": {
+      "sha256_16": "58a39344d5874543",
+      "lines": 369
+    },
+    "loon/rules/AdBlock.list": {
+      "sha256_16": "10428e976aad0ec2",
+      "lines": 2230
+    },
+    "loon/rules/Apple.list": {
+      "sha256_16": "000309b80ef42bf5",
+      "lines": 1425
+    },
+    "loon/rules/China.list": {
+      "sha256_16": "50e772c2bcc59a5e",
+      "lines": 107799
+    },
+    "loon/rules/LAN.list": {
+      "sha256_16": "81b0f92611054b08",
+      "lines": 163
+    },
+    "loon/rules/Proxy.list": {
+      "sha256_16": "59f5dc9e14564bf7",
+      "lines": 23978
+    },
+    "loon/rules/Residential.list": {
+      "sha256_16": "6053bfc42bd69065",
+      "lines": 268
+    },
+    "loon/rules/Streaming.list": {
+      "sha256_16": "0da087285b55a37f",
+      "lines": 780
+    },
+    "loon/rules/Telegram.list": {
+      "sha256_16": "83640269774b4c64",
+      "lines": 34
+    },
+    "loon/rulesets-loon.conf": {
+      "sha256_16": "f290ba6d095ca402",
+      "lines": 15
+    },
+    "mihomo/rules/AI.list": {
+      "sha256_16": "3d37850498541980",
+      "lines": 257
+    },
+    "mihomo/rules/Academic.list": {
+      "sha256_16": "3901298ca335d6f9",
+      "lines": 369
+    },
+    "mihomo/rules/AdBlock.list": {
+      "sha256_16": "2f77cf9611302b1a",
+      "lines": 2230
+    },
+    "mihomo/rules/Apple.list": {
+      "sha256_16": "b6bfbc410ad47c07",
+      "lines": 1425
+    },
+    "mihomo/rules/China.list": {
+      "sha256_16": "649c8444c7d70a18",
+      "lines": 107799
+    },
+    "mihomo/rules/LAN.list": {
+      "sha256_16": "81b0f92611054b08",
+      "lines": 163
+    },
+    "mihomo/rules/Proxy.list": {
+      "sha256_16": "31c9f5512bb12e57",
+      "lines": 23978
+    },
+    "mihomo/rules/Residential.list": {
+      "sha256_16": "f2fe0dd80d7764af",
+      "lines": 268
+    },
+    "mihomo/rules/Streaming.list": {
+      "sha256_16": "5f072fb608e7b1fe",
+      "lines": 780
+    },
+    "mihomo/rules/Telegram.list": {
+      "sha256_16": "83640269774b4c64",
+      "lines": 34
+    },
+    "mihomo/rules/classical/LAN.list": {
+      "sha256_16": "81b0f92611054b08",
+      "lines": 163
+    },
+    "mihomo/rules/classical/Telegram.list": {
+      "sha256_16": "83640269774b4c64",
+      "lines": 34
+    },
+    "mihomo/rules/domain/AI.list": {
+      "sha256_16": "3d37850498541980",
+      "lines": 257
+    },
+    "mihomo/rules/domain/Academic.list": {
+      "sha256_16": "3901298ca335d6f9",
+      "lines": 369
+    },
+    "mihomo/rules/domain/AdBlock.list": {
+      "sha256_16": "2f77cf9611302b1a",
+      "lines": 2230
+    },
+    "mihomo/rules/domain/Apple.list": {
+      "sha256_16": "b6bfbc410ad47c07",
+      "lines": 1425
+    },
+    "mihomo/rules/domain/China.list": {
+      "sha256_16": "649c8444c7d70a18",
+      "lines": 107799
+    },
+    "mihomo/rules/domain/Proxy.list": {
+      "sha256_16": "31c9f5512bb12e57",
+      "lines": 23978
+    },
+    "mihomo/rules/domain/Residential.list": {
+      "sha256_16": "f2fe0dd80d7764af",
+      "lines": 268
+    },
+    "mihomo/rules/domain/Streaming.list": {
+      "sha256_16": "5f072fb608e7b1fe",
+      "lines": 780
+    },
+    "mihomo/rulesets-mihomo.js": {
+      "sha256_16": "eae06723c12ed972",
+      "lines": 26
+    },
+    "mihomo/rulesets-mihomo.yaml": {
+      "sha256_16": "47065146e1d1f3f8",
+      "lines": 85
+    },
+    "quantumult-x/rules/AI.list": {
+      "sha256_16": "231e5d543f08b3f6",
+      "lines": 257
+    },
+    "quantumult-x/rules/Academic.list": {
+      "sha256_16": "9cb594984464d475",
+      "lines": 369
+    },
+    "quantumult-x/rules/AdBlock.list": {
+      "sha256_16": "58efec6f6b842483",
+      "lines": 2230
+    },
+    "quantumult-x/rules/Apple.list": {
+      "sha256_16": "721f9e1ec56ef087",
+      "lines": 1425
+    },
+    "quantumult-x/rules/China.list": {
+      "sha256_16": "02bd4116533d4b74",
+      "lines": 107799
+    },
+    "quantumult-x/rules/LAN.list": {
+      "sha256_16": "d6ca1e51a7df1749",
+      "lines": 163
+    },
+    "quantumult-x/rules/Proxy.list": {
+      "sha256_16": "6d892d5882ea779b",
+      "lines": 23978
+    },
+    "quantumult-x/rules/Residential.list": {
+      "sha256_16": "8216b055d84275c5",
+      "lines": 268
+    },
+    "quantumult-x/rules/Streaming.list": {
+      "sha256_16": "2c955b18e76c8d55",
+      "lines": 780
+    },
+    "quantumult-x/rules/Telegram.list": {
+      "sha256_16": "bdeb225875387f58",
+      "lines": 34
+    },
+    "quantumult-x/rulesets-quantumult-x.conf": {
+      "sha256_16": "ef3898e7b3da12db",
+      "lines": 16
+    },
+    "surge/rules/AI.list": {
+      "sha256_16": "71b4da39df13296b",
+      "lines": 257
+    },
+    "surge/rules/Academic.list": {
+      "sha256_16": "58a39344d5874543",
+      "lines": 369
+    },
+    "surge/rules/AdBlock.list": {
+      "sha256_16": "10428e976aad0ec2",
+      "lines": 2230
+    },
+    "surge/rules/Apple.list": {
+      "sha256_16": "000309b80ef42bf5",
+      "lines": 1425
+    },
+    "surge/rules/China.list": {
+      "sha256_16": "50e772c2bcc59a5e",
+      "lines": 107799
+    },
+    "surge/rules/LAN.list": {
+      "sha256_16": "81b0f92611054b08",
+      "lines": 163
+    },
+    "surge/rules/Proxy.list": {
+      "sha256_16": "59f5dc9e14564bf7",
+      "lines": 23978
+    },
+    "surge/rules/Residential.list": {
+      "sha256_16": "6053bfc42bd69065",
+      "lines": 268
+    },
+    "surge/rules/Streaming.list": {
+      "sha256_16": "0da087285b55a37f",
+      "lines": 780
+    },
+    "surge/rules/Telegram.list": {
+      "sha256_16": "83640269774b4c64",
+      "lines": 34
+    },
+    "surge/rulesets-surge.conf": {
+      "sha256_16": "9a99c175e27640e6",
+      "lines": 14
+    }
+  }
+}
