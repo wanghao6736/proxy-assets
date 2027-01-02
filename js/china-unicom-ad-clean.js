@@ -21,7 +21,7 @@
   const TOP_MENU_BLOCK = new Set(['', '通通', '签到', '客服', 'vowifi']);
   const SIGNIN_TAB_URL = 'https://img.client.10010.com/SigininApp/index.html?cdncachetime=cdncachetime&channel=shouye&webViewNavIsHidden=webViewNavIsHidden#/';
   const KEFU_MINI_URL = 'https://edop_unicom?appid=edop_unicom_3652df63&publishType=2&path=index.html';
-  const TAB_ICON_BASE = 'https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/assets/china-unicom-ad-clean/';
+  const TAB_ICON_BASE = 'https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.3.0/assets/china-unicom-ad-clean/';
 
   const HOME_HTML_MARKER = 'id="pa-unicom-home"';
   const HOME_HTML_SNIPPET =

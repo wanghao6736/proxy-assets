@@ -1,0 +1,11 @@
+#!name=Railway12306AdClean
+#!version=0.1.0
+#!desc=Answer the 12306 ad list locally, with placement-specific empty responses.
+# @Source: https://github.com/ddgksf2013/Scripts/blob/14f55c382e175702e65fe0bc2141c7b108c43e2a/12306.js
+# @Updated: 2027-01-02 @wanghao6736
+
+[Script]
+Railway12306AdClean = type=http-request,pattern=^(?:https:\/\/ad\.12306\.cn(?::443)?|http:\/\/ad\.12306\.cn(?::80)?)\/ad\/ser\/getAdList(?:\?[^\s#]*)?$,requires-body=1,timeout=5,script-path=https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.3.0/js/railway-12306-ad-clean.js
+
+[MITM]
+hostname = %APPEND% ad.12306.cn
