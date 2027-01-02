@@ -1,6 +1,6 @@
 # 重写按需处理清单
 
-记录日期：2027-01-02。遵循 [重写维护规范](rewrite-maintenance.md) 的“上游优先、按需接管”：上游维护且运行正常的重写继续直接使用；先解决订阅选择、优先级、hostname 和客户端配置问题。已发布 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean。按明确的三端统一需求，新增 Railway12306AdClean 候选（RW-10），其余模块不扩大接管。
+记录日期：2027-01-02。遵循 [重写维护规范](rewrite-maintenance.md) 的“上游优先、按需接管”：上游维护且运行正常的重写继续直接使用；先解决订阅选择、优先级、hostname 和客户端配置问题。已发布 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean。按明确的三端统一需求，新增 Railway12306AdClean（RW-10），另按实机可复现的截断问题维护 QX 原生 SafariSearch（RW-06）。两项均未公开发布。
 
 批量迁移已撤回。RW-01 已完成 0.1.1 远程发布与 QX/Surge 验收；RW-08（ChinaMobileAdClean：免重装方案＋三栏恢复）与 RW-09（ChinaUnicomAdClean：深度净化＋原生五栏内容替换）已完成三端产物准备、离线与 Surge CLI 校验、QX 真实引擎预检和本地包实机接入，并先后发布 `0.2.0`、`0.2.1`。`0.2.1` 将联通底栏四张图标改为随发布 tag 交付的独立 PNG，移除三端配置和 JS 中的 base64/回显规则；QX 已切换到稳定远程订阅。移动三栏与联通「签到 / 通通客服」双栏替换均已获用户实机确认；Surge/Loon 尚待实机验收。
 
@@ -196,13 +196,27 @@ QX 1.10.0（990）的原本地订阅行由用户在 App 保存为上述远程稳
 
 ## RW-10：12306 广告列表
 
-**2027-01-02，Railway12306AdClean 0.1.0，候选，尚未接入或发布。** 用户要求三端自管；原独立订阅和开屏合集的脚本缓存都与 [@ddgksf2013 的固定版本](https://github.com/ddgksf2013/Scripts/blob/14f55c382e175702e65fe0bc2141c7b108c43e2a/12306.js) 逐字节一致。接管原因是统一维护，不是认定上游失效。参考其广告位返回结构独立实现，不引入第三方脚本、运行时依赖或额外请求。
+**2027-01-02，Railway12306AdClean 0.1.0，QX 本地测试版已接入，未发布。** 用户要求三端自管；原独立订阅和开屏合集的脚本缓存都与 [@ddgksf2013 的固定版本](https://github.com/ddgksf2013/Scripts/blob/14f55c382e175702e65fe0bc2141c7b108c43e2a/12306.js) 逐字节一致。接管原因是统一维护，不是认定上游失效。参考其广告位返回结构独立实现，不引入第三方脚本、运行时依赖或额外请求。
 
 - 仅匹配 `ad.12306.cn` 的 HTTP/HTTPS 默认端口、完整路径 `/ad/ser/getAdList` 和可选查询参数。不匹配路径后缀、其他子域或非默认端口；只为该精确主机声明 MITM，不增设分流。三端配置和 [单文件 JS](../rewrites/js/railway-12306-ad-clean.js) 都检查 URL。旧 `quantumult-x/` 目录的历史响应阶段配置不是本模块的入口。
 - [QX](https://github.com/crossutility/Quantumult-X/blob/d4ca3b60a0e6c5c6699f5f151dd81e181dcd8883/mcp-script-manual.md#script-analyze-echo-response) 用 `script-analyze-echo-response` 等待请求体，返回顶层状态行、头与正文。[Surge](https://manual.nssurge.com/scripting/http-request.html) 和 [Loon](https://nsloon.app/docs/Script/script_api/) 用 `http-request` 读取请求体，返回嵌套的 `response` 和数字状态。三端返回同一业务 JSON；不写持久化、不记录请求内容。
 - `placementNo` 严格按字符串匹配。`0007` 用兼容占位材料与 `skipTime: 1`，`G0054` 返回 `materialsList: [{}]`；其他广告位、正文为空、损坏、非文本或长度超过 65536 个 JS 代码单元时，在目标广告接口本地返回 `code: "00"` 与无广告消息。HEAD 不返回正文。QX 的 echo 是终止阶段，不依赖空对象转发；接入边界由原生 URL 规则保障。
 - 接入前核对旧规则与脚本来源。QX 用新片段**原位替换**独立上游，`opt-parser=false`；在原开屏合集的 `out` 合并 `12306.js`，`outhn` 合并 `ad.12306.cn`。保留其他筛选与原有精确直连。不要用 `out=12306`，它会误删附带分流；`out=getAdList` 还会误删其他服务的重写。检查新脚本实际已载入且唯一命中、合并后该域名可解密、分流结果未变。Surge/Loon 分别检查既有拦截和订阅，避免双重接管。
-- [离线测试](../rewrites/tests/railway-12306-ad-clean.test.mjs) 验证 URL 正反例、三端单次回包、异常回退、本地/版本化引用以及不增设路由。未执行真实 App 请求。发布前在 Mac 完整构建，分客户端验收冷启动、首页、查票及无关流量；失败仅恢复这次改动的订阅和筛选，保留其他已生效的调整。
+- [离线测试](../rewrites/tests/railway-12306-ad-clean.test.mjs) 验证 URL 正反例、三端单次回包、异常回退、本地/版本化引用以及不增设路由。失败仅恢复这次改动的订阅和筛选，保留其他已生效的调整。
+
+**QX 本地实机验证（2027-01-02）**：原位替换并手动刷新后，已读回与源码逐字节一致的 JS，匹配器确认目标路径由新模块处理，`getAdListV2` 和其他主机不命中。开屏合集的第一批变更只去掉对应脚本和域名，原精确直连保留。接入前和接入后分别以 13 组构造样例在 QX 实际引擎回放，均通过。另从 iPhone WebKit 经隧道发出一次 GET 和两次仅有模拟广告位的 POST；均观察到新脚本执行、正常结束且未额外联网，返回结构与预期一致。用户随后确认铁路 12306 客户端冷启动无开屏广告，首页和查票正常；未验证登录、购票或支付。Mac Surge CLI、Surge/Loon 实机及公开发布尚未完成。
+
+**开屏合集兼容性**：额外在 QX 设备侧合并收窄一条跨业务 `version/notice` 匹配、7 个银行相关主机及 1 个宽 IP 通配项。实际缓存共 483 条重写、428 项主机声明，原 6 条附带分流不变；运营商的 `startInit`、`accountListData` 排除继续生效。通过匹配器确认此前构造的版本/通知样例不再被截断，具体广告路径仍按原规则处理。这是客户端订阅参数调整，不把完整上游或个人设置纳入发布包。
+
+## RW-06：Safari 超级搜索
+
+原 QX 规则在没有附加参数的 `?q=hello` 上截断末字符，还会把 `apple+zhihu` 的尾部误判为 `zh`；有道和知乎的 4 个目标使用 HTTP。旧 Loon 插件属于不同的问题，本次不改。
+
+- [QX 原生配置](../rewrites/configs/quantumult-x/safari-search.conf) 只声明 `duckduckgo.com`，完整匹配 `https://duckduckgo.com/?q=` 后的非空值。37 组前后缀、8 个需后续参数的地区入口、最后 Google 兜底共 83 条 302，不添加 JS、全局路由或其他解密域名。没有该转发需求时可以不安装。
+- 指令完整匹配一个词，支持 `+` 和 `%20` 分隔，多个词保留原编码，前后均匹配时前缀优先。保留原目标及 4 个京东/淘宝 App 跳转；仅将 4 个 HTTP 目标升级至 HTTPS。`sg` 地区链接沿用原映射，未修改商店行为。
+- [离线用例](../rewrites/tests/safari-search.test.mjs) 覆盖所有口令、组合优先级、特殊编码、普通词和非目标 URL。接入需在原位置替换旧订阅，`opt-parser=false`，不可与旧兜底叠加。切换后手动刷新资源，检查实际 83 条缓存和匹配器返回的 302；回退仅恢复该资源原行并刷新。原生配置的 JS 正则模拟不等于客户端验收。
+
+**2027-01-02 QX 本地接入**：`SafariSearch` 0.1.0 在原订阅位置加载，实际缓存中的 83 条 URL 规则与源码顺序和内容一致。11 组隧道匹配检查通过，包括无后续参数、单字符、中文编码、多词、前后缀和非命中对照。`?q=hello` 现在保留完整 `hello`，`apple+zhihu` 不被截成知乎指令。另用 WebKit 打开 `yd+apple`，确认进入有道 HTTPS 页面且搜索词完整。没有访问全部目的站，未发布稳定入口。
 
 ## 有明确触发条件再处理
 
@@ -210,7 +224,7 @@ QX 1.10.0（990）的原本地订阅行由用户在 App 保存为上述远程稳
 | --- | --- | --- | --- | --- |
 | RW-04 | 高德＋AdBlock：待症状核实 | 高德资源附带 `optimus-ads.amap.com → direct`，实际匹配广告拦截规则并走 `reject` | 出现可复现的开屏卡顿或加载异常后，核实直连是否确为依赖；没有症状就维持拦截，不能仅因上游写了 direct 就加白名单 | 对照验证问题与该域名策略的因果关系；必要例外通过现有分流补丁与 expectations 维护 |
 | RW-05 | 京东比价：待确认多端同步需求 | QX 使用 `wf021325/qx` 的请求、响应两个入口；[旧 Loon 插件](../loon/plugins/JD_Price.plugin) 使用 `githubdulong/Script` 的单响应入口 | 确需三端同一功能时，先统一上游选择和对应配置；仅缺失的客户端适配才本地维护，JS 仍优先上游 | 声明并验证目标客户端、App 版本及比价流程；不能用同名插件或相同 URL 代替功能验收 |
-| RW-06 | Safari 超级搜索：待确认 Loon 使用范围 | 当前 QX 没有已知故障；[旧 Loon 插件](../loon/plugins/Q-Search.plugin) 使用 `正则 目标 302` 排列，与已核查的 Loon legacy `正则 302 目标` 格式不同 | 若继续使用该 Loon 文件，优先采用上游适配或只修该客户端配置；没有自定义搜索需求就不接管搜索规则 | Loon 配置可加载，代表搜索指令及默认跳转正确；QX 原有行为保持 |
+| RW-06 | Safari 超级搜索：Loon 需求待确认 | [QX 缺陷已独立处理](#rw-06safari-超级搜索)；[旧 Loon 插件](../loon/plugins/Q-Search.plugin) 的 302 排列与 Loon legacy 格式不同 | 仅在确需继续使用该 Loon 文件时复核该端配置，不由 QX 结果推断 | Loon 配置可加载，代表搜索指令及默认跳转正确 |
 | RW-07 | 知乎＋开屏合集：低优先观察 | 同一开屏响应引用不同脚本；`https://api.zhihu.com/commercial_api/launch_v2` 当前先被知乎请求阶段 `reject-dict` 截止，未进入响应重写 | 只有出现相关广告遗漏、业务异常或准备调整请求规则时，才复核这组遮蔽关系；不因响应脚本不同就迁移整个知乎模块 | 在目标请求的完整请求/响应链中确认实际负责者，验证相关首页与广告行为 |
 
 ## 保持上游，不列入迁移范围
