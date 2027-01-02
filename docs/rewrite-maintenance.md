@@ -188,7 +188,7 @@ rewrites 产物分支及对应发布 tag
 
 ## 4. 产物准备、版本与发布
 
-构建器自动执行离线测试、Surge CLI 语法检查并准备两种交付包。发布使用独立的 `rewrites` 分支和不可变版本标签，当前由人工串行执行，尚无远程发布 CI。正常使用的上游资源仍由其自身维护与发布。
+构建器优先验证 Quantumult X（QX）片段，执行通用离线测试并准备两种交付包。默认构建和发布无需 Surge CLI。发布使用独立的 `rewrites` 分支和不可变版本标签，当前由人工串行执行，尚无远程发布 CI。正常使用的上游资源仍由其自身维护与发布。
 
 ```sh
 # 测试一次，生成本地测试包和远程发布候选包
@@ -201,9 +201,9 @@ node rewrites/build.mjs release
 
 `rewrites/modules.mjs` 导出包版本 `releaseVersion` 和 `modules` 清单。每项登记稳定 `id`、`configurations` 输入/输出路径对，以及按需提供的 `js`、`adapter`、`assets` 和 `tests` 列表；纯原生模块省略 `js` 和 `adapter`。当前清单显式登记 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean、Railway12306AdClean 与 SafariSearch；新增模块须按已确认的维护范围显式加入。
 
-源配置中的脚本使用本地文件名引用，例如 `google-captcha.js`。含 JS 模块的每份配置须至少引用该模块的共享 JS 一次，可在多个规则中重复引用；不允许混入其他脚本。纯原生模块不得含脚本执行引用。构建器先检查模块头部、版本和引用，再运行所有登记的离线测试及 JS 语法检查；每种候选包的 Surge 模块合成最小 profile 后执行 `surge-cli --check`。合成时按空 profile 处理 `%APPEND%` / `%INSERT%`，不改产物本身；该检查不证明与实机完整配置无冲突。
+源配置中的脚本使用本地文件名引用，例如 `google-captcha.js`。含 JS 模块的每份配置须至少引用该模块的共享 JS 一次，可在多个规则中重复引用；不允许混入其他脚本。纯原生模块不得含脚本执行引用。构建器先检查模块头部、版本和引用，对各模式的渲染结果运行 [QX 离线检查](../rewrites/qx-check.mjs)，再检查 JS 语法并运行所有登记的离线测试。QX 检查覆盖当前仓库使用的片段格式、精确主机、URL 正则、原生动作、跳转目标和脚本引用；不模拟完整客户端，不读取个人配置。新增语法或扩展主机范围时，先审查需求、扩展校验器及正反例。
 
-构建需要 Node.js 22；有 Surge 配置时还需要 Surge CLI。使用 `SURGE_CLI` 指定路径，未设置时优先使用 `/Applications/Surge.app/Contents/Applications/surge-cli`，否则从 `PATH` 查找。CLI 缺失或检查失败会停止构建；没有 Surge 配置时 manifest 标记为不适用。所有检查成功后才覆盖对应的 `dist-rewrites/<mode>/` 目录。显式白名单只交付清单中的共用 JS（如有）、客户端配置、登记的 `assets/<id>/` 静态资源、根 LICENSE 和 MANIFEST，不复制设备配置、备份、测试 harness 或整个源码目录。
+默认只需 Node.js 22，不调用 Surge。`node rewrites/build.mjs release --check-surge` 可在 Mac 额外运行真实 CLI 的正反例和最小 profile 校验（以空 profile 合成 `%APPEND%` / `%INSERT%`，不改产物）。仅在显式选择时，找不到工具或检查失败才会中止该次构建。可用 `SURGE_CLI` 指定路径，否则优先应用内路径，再查找 `PATH`。`MANIFEST.json` 的 `validation.quantumult_x_offline` 记录检查状态和数量，`surge_cli` 区分 `not requested`、`not applicable` 和 `passed`，不将未检查写为通过。所有选中的检查通过后才覆盖对应的 `dist-rewrites/<mode>/` 目录。显式白名单只交付清单中的共用 JS（如有）、客户端配置、登记的 `assets/<id>/` 静态资源、根 LICENSE 和 MANIFEST，不复制设备配置、备份、测试 harness 或整个源码目录。
 
 本地包保持文件名引用；远程包根据独立包版本生成 `rewrites-v<releaseVersion>`，替换配置中的 `script-path=` 或 QX `url script-*` 执行引用，同一模块各端指向同一个 JS URL。源码中的 `__ASSET_BASE__` 在 JS/配置中按模式替换：本地包指向 `main` 分支源码下的 `rewrites/assets/`，远程包指向 `rewrites-v<releaseVersion>/assets/`；资源文件必须通过 `modules.mjs` 的 `assets` 输入/输出对显式登记，并随包写入 `assets/<id>/`。注释中的来源和示例引用不参与脚本替换，JS 业务逻辑不变；纯原生配置保持原文。QX 交付文件统一为 `.snippet`，可供本地资源写入和远程订阅使用；源模板仍为 `.conf`。新增模块或调整交付内容时更新包版本，各模块版本仅随该模块内容变化。
 
@@ -222,7 +222,7 @@ node rewrites/build.mjs release
 
 确需引入框架或依赖时，再增加打包环节；当前单文件不需要 npm 或 esbuild。后续若接入手动触发的 CI，应复用本命令，指定唯一写入方和并发组，并保留以下检查和发布顺序。
 
-实机操作按用户授权的客户端和范围执行，先备份实际配置，再定向接入并复核缓存、规则和请求链。QX 的资源保存和配置变更需要用户在 App 内保存，`[mitm]` 不能通过当前接口编辑。可自动准备内容、备份、提交变更请求和复核实际缓存/日志，但不能宣称设备接入能够全程静默完成。
+**发布验收以 QX 为主。** 可在授权后直接快进 `main`，不要求通过 Mac 中转。先核对变更模块的本地 QX 片段、代表 URL 正反例及脚本回包或跳转行为；本地验收与发布版相同业务内容可复用。发布后核对稳定订阅的真实缓存和版本化脚本，再复测关键路径。记录未完成的客户端检查，不把 QX 验收等同于 Surge / Loon 通过。QX 的资源和配置变更需要用户在 App 内保存，`saved` 不保证载入；如果新引用缓存为空，手动更新对应资源并回读。变更前备份目标行和缓存，不整体覆盖配置。`[mitm]` 仍由用户手动管理。
 
 稳定模块订阅指向 `rewrites` 分支，模块内的 JS、固定响应及设置资源指向**同一不可变 tag**。包版本 0.1.1 中的 GoogleCAPTCHA 使用如下地址，实际发布与验收状态见 [处理清单](rewrite-follow-up.md)：
 
@@ -257,6 +257,13 @@ https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/js/ch
 ```
 
 源码中的 `__ASSET_BASE__` 由构建器按模式替换：本地包指向 `main` 分支的 `rewrites/assets/`，发布包指向同一不可变 tag 的 `assets/`。模块登记的 PNG 同时进入产物清单和 `MANIFEST.json` 的摘要，客户端配置无需再承担 base64 图片或图片回显规则。
+
+包版本 `0.3.0` 在这些稳定入口之外增加 12306（三端共用 JS）和 Safari 搜索（仅 QX 原生）。QX 使用以下两条稳定路径，内嵌的 12306 JS 由版本 tag 固定；接入状态见[处理清单](rewrite-follow-up.md)。
+
+```text
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/quantumult-x/rewrite/railway-12306-ad-clean.snippet
+https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites/quantumult-x/rewrite/safari-search.snippet
+```
 
 手动发布顺序：
 

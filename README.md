@@ -36,7 +36,7 @@ docs/                           # 维护规范、使用细节与验收记录
 
 ## 开发与维护
 
-需要 Python 3.11+ 和 Node.js 22；重写构建还需 Surge CLI 做离线语法检查，可用 `SURGE_CLI` 指定路径。在仓库根目录执行：
+分流需要 Python 3.11+；重写默认只需 Node.js 22，以 Quantumult X 产物及实机验收为主。Surge CLI 为可选的额外检查（`node rewrites/build.mjs --check-surge`）。在仓库根目录执行：
 
 ```sh
 python3 -m pip install -e .

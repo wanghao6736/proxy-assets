@@ -14,13 +14,15 @@ build.mjs           # 测试与交付包准备
 
 ## 准备交付包
 
-在仓库根目录使用 Node.js 22 和 Surge CLI，无需安装 npm 依赖：
+在仓库根目录使用 Node.js 22，无需安装 npm 依赖，默认不要求 Mac 或 Surge CLI：
 
 ```sh
-node rewrites/build.mjs
+node rewrites/build.mjs                  # 本地与发布候选包
+node rewrites/build.mjs release          # 只生成发布候选包
+node rewrites/build.mjs --check-surge    # 可选：额外运行 Mac Surge CLI 检查
 ```
 
-命令按 [模块清单](modules.mjs) 检查头部、版本和引用，运行 JS 语法与离线测试，再用 Surge CLI 检查合成的最小 profile，全部通过后生成两种包；附加 `local` 或 `release` 可只生成其中一种。CLI 优先使用 macOS 应用内路径，再查找 `PATH`，也可用 `SURGE_CLI` 指定；缺失或检查失败会停止构建。
+按 [模块清单](modules.mjs) 检查头部、版本和引用；优先对渲染后的 QX 片段做[离线检查](qx-check.mjs)，再运行 JS 语法、全部模块的离线测试和跨端引用检查。默认流程不启动 Surge；只有显式传入 `--check-surge` 时才要求可用的 Surge CLI（路径可用 `SURGE_CLI` 指定）。所有已选择的检查通过后才写入产物。发布以变更模块的 QX 实机验证为主，离线结果不代替实机验收。
 
 每个模块可有一份共用 JS，配置可多次引用该文件；纯原生模块省略 JS，配置不得含脚本执行引用。新增模块须显式登记配置和相关测试。包版本 `releaseVersion` 独立于各模块文件头版本，各模块内部头部保持一致。
 

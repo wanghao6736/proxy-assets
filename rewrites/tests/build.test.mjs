@@ -4,7 +4,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { checkSurge, createArtifacts, renderConfig } from '../build.mjs';
+import { createArtifacts, parseBuildOptions, renderConfig } from '../build.mjs';
+import { checkQuantumultX } from '../qx-check.mjs';
 import { modules as registeredModules, releaseVersion } from '../modules.mjs';
 
 const googleScript = readFileSync(new URL('../js/google-captcha.js', import.meta.url), 'utf8');
@@ -256,12 +257,44 @@ test('duplicate modules or output paths cannot silently overwrite a package file
   await assert.rejects(createArtifacts('local', definition, root), /duplicate output path/);
 });
 
-test('Surge CLI checks native module content and rejects invalid rules', async t => {
+test('default builds need no Surge CLI; only --check-surge opts into the integration', () => {
+  assert.deepEqual(parseBuildOptions([]), { modes: ['local', 'release'], surge: false });
+  assert.deepEqual(parseBuildOptions(['release']), { modes: ['release'], surge: false });
+  assert.deepEqual(parseBuildOptions(['--check-surge', 'local']), { modes: ['local'], surge: true });
+  assert.deepEqual(parseBuildOptions(['--check-surge']), { modes: ['local', 'release'], surge: true });
+  for (const args of [['--skip-qx'], ['local', 'release'], ['--check-surge', '--check-surge']]) {
+    assert.throws(() => parseBuildOptions(args), /Usage/);
+  }
+});
+
+for (const mode of ['local', 'release']) {
+  test(`QX ${mode}: check all registered snippets before delivery`, async () => {
+    const candidate = await createArtifacts(mode);
+    assert.deepEqual(checkQuantumultX(candidate), {
+      status: 'passed', snippets: 5, url_rules: 92, hostnames: 7, filters: 3,
+    });
+  });
+}
+
+test('QX rejects truncated, unscoped and unsafe outputs instead of treating them as valid', async t => {
   const { root, definition } = await moduleFixture(t);
-  const candidate = await createArtifacts('local', definition, root);
-  await checkSurge([candidate]);
-  candidate.files.set('surge/modules/native.sgmodule', '#!name=Invalid\n[Rule]\nINVALID-RULE,example.com,DIRECT\n');
-  await assert.rejects(checkSurge([candidate]));
+  const pkg = await createArtifacts('release', definition, root);
+  const path = 'quantumult-x/rewrite/native.snippet';
+  const valid = pkg.files.get(path);
+  assert.equal(checkQuantumultX(pkg).snippets, 2);
+  for (const changed of [
+    'hostname = example.com\n', valid.replace('hostname = example.com', ''),
+    valid + 'hostname = *.example.com\n', valid.replace('hostname = example.com', 'hostname = *'),
+    valid.replace('^https:', 'https:'), valid.replace('^https:', '^('),
+    valid.replace('url reject', 'url invalid'), valid.replace('url reject', 'url 302 http://example.com/'),
+    valid + '[mitm]\n', valid + 'host, example.com, direct\n',
+  ]) {
+    pkg.files.set(path, changed);
+    assert.throws(() => checkQuantumultX(pkg), /QX/);
+  }
+  pkg.files.set(path, valid);
+  pkg.files.delete('js/shared.js');
+  assert.throws(() => checkQuantumultX(pkg), /mismatched script/);
 });
 
 test('unknown build modes and malformed package versions are rejected', async () => {

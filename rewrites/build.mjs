@@ -6,13 +6,14 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { modules, releaseVersion } from './modules.mjs';
+import { checkQuantumultX } from './qx-check.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const catalog = { modules, releaseVersion };
 const scriptReference = /\b(script-path\s*=\s*|url\s+script-[a-z-]+\s+)([^\s,]+)/g;
 const isComment = line => /^\s*(?:#|;|\/\/)/.test(line);
 const sha256 = text => createHash('sha256').update(text).digest('hex');
-const read = path => readFile(join(root, path), 'utf8');
+const read = path => readFile(join(root, path)); // Hash original bytes, including binary assets.
 
 export function renderConfig(text, scriptName, scriptURL, version) {
   if (text.match(/^#!version=(.+)$/m)?.[1] !== version) {
@@ -159,28 +160,42 @@ export async function checkSurge(packages) {
   }
 }
 
+const usage = 'node rewrites/build.mjs [local|release] [--check-surge]';
+
+export function parseBuildOptions(args) {
+  const modes = args.filter(arg => arg !== '--check-surge');
+  if (args.length - modes.length > 1 || modes.length > 1 ||
+      (modes.length && !['local', 'release'].includes(modes[0]))) {
+    throw new Error(`Usage: ${usage}`);
+  }
+  return { modes: modes.length ? modes : ['local', 'release'], surge: args.includes('--check-surge') };
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
-    console.log('node rewrites/build.mjs [local|release]\nRuns offline tests and Surge CLI checks before preparing packages. Set SURGE_CLI if needed. No upload or device changes.');
+    console.log(`${usage}\nChecks QX snippets and runs the offline suite. Surge CLI is optional; --check-surge requires it (override: SURGE_CLI). No upload or device changes.`);
     return;
   }
-  if (args.length > 1 || (args.length && !['local', 'release'].includes(args[0]))) {
-    throw new Error('Usage: node rewrites/build.mjs [local|release]');
-  }
-  const modes = args.length ? args : ['local', 'release'];
+  const { modes, surge } = parseBuildOptions(args);
   // Validate and test before replacing any previous generated package.
   const packages = await Promise.all(modes.map(mode => createArtifacts(mode)));
+  const qx = packages.map(checkQuantumultX);
+  for (const [index, result] of qx.entries()) {
+    console.log(`QX ${modes[index]}: ${result.snippets} snippets, ${result.url_rules} URL rules (offline)`);
+  }
   const scripts = modules.flatMap(module => module.js ? [module.js] : []);
   const tests = [...new Set(['rewrites/tests/build.test.mjs', ...modules.flatMap(module => module.tests ?? [])])];
+  if (surge) tests.push('rewrites/tests/surge-cli.integration.mjs');
   for (const path of scripts) execFileSync(process.execPath, ['--check', path], { cwd: root, stdio: 'inherit' });
   execFileSync(process.execPath, ['--test', ...tests], { cwd: root, stdio: 'inherit' });
-  await checkSurge(packages);
+  if (surge) await checkSurge(packages);
+  else console.log('Surge CLI: not requested (use --check-surge to run).');
 
   const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   const inputs = [...new Set([...scripts, ...modules.flatMap(module => module.configurations.map(([path]) => path)),
     ...modules.flatMap(module => (module.assets ?? []).map(([path]) => path)),
-    'LICENSE', 'rewrites/build.mjs', 'rewrites/modules.mjs', ...tests])];
+    'LICENSE', 'rewrites/build.mjs', 'rewrites/qx-check.mjs', 'rewrites/modules.mjs', ...tests])];
   const inputHashes = Object.fromEntries(await Promise.all(inputs.map(async path => [path, sha256(await read(path))])));
   const source = {
     commit: git(['rev-parse', 'HEAD']),
@@ -198,7 +213,9 @@ async function main() {
       source,
       modules: records,
       validation: { node: process.version, syntax: 'passed', offline_tests: tests,
-        surge_cli: [...files.keys()].some(path => path.startsWith('surge/modules/')) ? 'passed' : 'not applicable',
+        quantumult_x_offline: qx[index],
+        surge_cli: ![...files.keys()].some(path => path.startsWith('surge/modules/'))
+          ? 'not applicable' : surge ? 'passed' : 'not requested',
         device_testing: 'not performed by this command' },
       files: Object.fromEntries([...files].map(([path, content]) => [path, sha256(content)])),
     };
