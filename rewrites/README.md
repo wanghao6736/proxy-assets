@@ -41,6 +41,7 @@ node rewrites/build.mjs
 | ChinaMobileAdClean | [JS](js/china-mobile-ad-clean.js) | [Surge](configs/surge/china-mobile-ad-clean.sgmodule) · [QX](configs/quantumult-x/china-mobile-ad-clean.conf) · [Loon](configs/loon/china-mobile-ad-clean.plugin) | [模块说明与验收](../docs/rewrite-follow-up.md#rw-08模块说明中国移动免重装方案) |
 | ChinaUnicomAdClean | [JS](js/china-unicom-ad-clean.js) | [Surge](configs/surge/china-unicom-ad-clean.sgmodule) · [QX](configs/quantumult-x/china-unicom-ad-clean.conf) · [Loon](configs/loon/china-unicom-ad-clean.plugin) | [模块说明与验收](../docs/rewrite-follow-up.md#rw-09模块说明中国联通深度净化与原生五栏) |
 | Railway12306AdClean | [JS](js/railway-12306-ad-clean.js) | [Surge](configs/surge/railway-12306-ad-clean.sgmodule) · [QX](configs/quantumult-x/railway-12306-ad-clean.conf) · [Loon](configs/loon/railway-12306-ad-clean.plugin) | [12306 请求回包与接入检查](../docs/rewrite-follow-up.md#rw-1012306-广告列表) |
+| SafariSearch | 原生 302，无 JS | [QX](configs/quantumult-x/safari-search.conf) | [搜索口令与验收](../docs/rewrite-follow-up.md#rw-06safari-超级搜索) |
 
 ## 维护文档
 

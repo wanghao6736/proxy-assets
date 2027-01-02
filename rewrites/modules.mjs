@@ -50,4 +50,11 @@ export const modules = [
     ],
     tests: ['rewrites/tests/railway-12306-ad-clean.test.mjs'],
   },
+  {
+    id: 'safari-search',
+    configurations: [
+      ['rewrites/configs/quantumult-x/safari-search.conf', 'quantumult-x/rewrite/safari-search.snippet'],
+    ],
+    tests: ['rewrites/tests/safari-search.test.mjs'],
+  },
 ];

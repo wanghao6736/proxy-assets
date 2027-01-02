@@ -4,7 +4,7 @@
 
 **上游优先、按需接管。** 有上游维护且运行正常的重写继续直接使用；仅对已确认的失效、影响所需功能的 hostname 问题、规则冲突或明确的多端同步需求做最小范围处理。先确定是否需要接管，再选择实现能力：原生动作优先，纯内容转换可不带框架，常规辅助能力用 Chavy Env，复杂模块按需用 `@nsnanocat/util`。
 
-上一轮批量迁移已撤回；当前自维护范围包括 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean 与 Railway12306AdClean（各含一份共用 JS 与三端配置），详见 [目录入口](../rewrites/README.md) 与 [处理清单](rewrite-follow-up.md)。构建器按显式模块清单统一准备含 JS 或纯原生模块，当前未安装通用框架，也未建立重写发布 CI。重写产物手动发布到独立分支；实际发布和实机验收结果分别记录，不能仅凭生成远程 URL 判断已经发布。
+上一轮批量迁移已撤回；当前自维护范围包括 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean 与 Railway12306AdClean（各含一份共用 JS 与三端配置），以及只使用 QX 原生 302 的 SafariSearch，详见 [目录入口](../rewrites/README.md) 与 [处理清单](rewrite-follow-up.md)。构建器按显式模块清单统一准备含 JS 或纯原生模块，当前未安装通用框架，也未建立重写发布 CI。重写产物手动发布到独立分支；实际发布和实机验收结果分别记录，不能仅凭生成远程 URL 判断已经发布。
 
 ## 1. 范围与职责
 
@@ -118,7 +118,7 @@ QX 手册以设备提供的 `get_script_manual` 为准，公共示例见[官方�
 
 | 当前资源 | 已确认的结构 | 处理建议 |
 | --- | --- | --- |
-| Safari 超级搜索、Google 重定向 | 前者 83 条 302，后者 1 条 302，没有 JS | 继续引用上游原生配置，不引 Env/util |
+| SafariSearch、Google 重定向 | 前者 83 条原生 302，后者 1 条，均无 JS | 搜索词截断、口令边界及 HTTP 降级通过 QX 原生配置修复（[RW-06](rewrite-follow-up.md#rw-06safari-超级搜索)）；Google 重定向保持上游 |
 | GoogleCAPTCHA | 上游已有三端策略查询、HTTP 与存储适配；原逻辑非 200 即重试，最多 20 个候选 | 首个明确授权的自维护模块，沿用适配，仅 `www.google.com` 搜索；默认不限定策略地区，随机最多 20 个候选、5 秒等待预算；本地测试不等于实机验收 |
 | ChinaMobileAdClean（中国移动去广告） | 旧 `Yuheng` 脚本不支持 12.6.0 的 `x-pen: 14` 与新路径，且开屏合集请求级 `reject-200` 抢占 `startInit` 导致旧缓存残留 | 已按免重装方案自维护单文件无框架共用 JS（纯 JS AES-CBC/MD5），在响应阶段净化 `startInit` 等 15 个接口并重算 `r-token`，不手写 `Content-Length`；QX 配合 `#out=startInit` 解除请求级抢占 |
 | ChinaUnicomAdClean（中国联通去广告） | 上游 7 条 jsonjq、3 条拒绝动作，无 JS；实抓发现 `getclientconfig.htm` 为双层 JSON、WebView 含硬编码兜底卡片，底栏需按 `fuInter` 动态覆盖，原轻量规则无法完整处理 | 已按明确需求自维护无框架单文件共用 JS 与三端原生域名/请求规则，覆盖开屏覆写、首页、服务页、「我的」页和底栏，不引入通用框架 |
@@ -199,7 +199,7 @@ node rewrites/build.mjs local
 node rewrites/build.mjs release
 ```
 
-`rewrites/modules.mjs` 导出包版本 `releaseVersion` 和 `modules` 清单。每项登记稳定 `id`、`configurations` 输入/输出路径对，以及按需提供的 `js`、`adapter`、`assets` 和 `tests` 列表；纯原生模块省略 `js` 和 `adapter`。当前清单显式登记 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean 与 Railway12306AdClean；新增模块须按已确认的维护范围显式加入。
+`rewrites/modules.mjs` 导出包版本 `releaseVersion` 和 `modules` 清单。每项登记稳定 `id`、`configurations` 输入/输出路径对，以及按需提供的 `js`、`adapter`、`assets` 和 `tests` 列表；纯原生模块省略 `js` 和 `adapter`。当前清单显式登记 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean、Railway12306AdClean 与 SafariSearch；新增模块须按已确认的维护范围显式加入。
 
 源配置中的脚本使用本地文件名引用，例如 `google-captcha.js`。含 JS 模块的每份配置须至少引用该模块的共享 JS 一次，可在多个规则中重复引用；不允许混入其他脚本。纯原生模块不得含脚本执行引用。构建器先检查模块头部、版本和引用，再运行所有登记的离线测试及 JS 语法检查；每种候选包的 Surge 模块合成最小 profile 后执行 `surge-cli --check`。合成时按空 profile 处理 `%APPEND%` / `%INSERT%`，不改产物本身；该检查不证明与实机完整配置无冲突。
 
@@ -344,4 +344,4 @@ Node 用于构建和测试，不是三端脚本宿主的替代。Chavy 和 util 
 
 已撤回上一轮批量迁移产生的三端原生模板、QX 混合候选、来源缓存副本、去重决策、模块说明、构建器、版本/包文件、配套测试、专用 CI，以及整个 `dist-rewrites/` 产物目录。该批内容从未发布或接入客户端；先前的语法与测试结果不构成继续迁移的理由。
 
-当前自维护范围为 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean 和 Railway12306AdClean，配套提供三端配置、必要测试、模块清单及本地/远程候选包准备命令。其他问题仍在独立清单中，不恢复整批上游镜像或安装入口。重写按本规范独立发布，实机接入与验证结果见 [处理清单](rewrite-follow-up.md)，不将历史批量迁移的结果用于本轮验收。
+当前自维护范围为 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean、Railway12306AdClean 和 SafariSearch。前四项共用各自的三端 JS，SafariSearch 仅提供 QX 原生配置；测试、模块清单和本地/远程候选包准备命令共用。其他问题仍在独立清单中，不恢复整批上游镜像或安装入口。重写按本规范独立发布，实机接入与验证结果见 [处理清单](rewrite-follow-up.md)，不将历史批量迁移的结果用于本轮验收。

@@ -29,6 +29,7 @@ const outputs = [
   'quantumult-x/rewrite/china-unicom-ad-clean.snippet',
   'quantumult-x/rewrite/google-captcha.snippet',
   'quantumult-x/rewrite/railway-12306-ad-clean.snippet',
+  'quantumult-x/rewrite/safari-search.snippet',
   'surge/modules/china-mobile-ad-clean.sgmodule',
   'surge/modules/china-unicom-ad-clean.sgmodule',
   'surge/modules/google-captcha.sgmodule',
@@ -45,6 +46,8 @@ for (const mode of ['local', 'release']) {
     assert.deepEqual([...files.keys()].sort(), outputs);
     assert.equal(files.get('js/google-captcha.js'), googleScript);
     assert.equal(files.get('js/china-mobile-ad-clean.js'), cmccScript);
+    assert.equal(files.get('quantumult-x/rewrite/safari-search.snippet'),
+      readFileSync(new URL('../configs/quantumult-x/safari-search.conf', import.meta.url), 'utf8'));
     const expectedUnicom = unicomScript.replaceAll(
       '__ASSET_BASE__',
       mode === 'release'
