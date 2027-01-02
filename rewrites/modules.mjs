@@ -1,5 +1,5 @@
 // Package version is independent of each module's header version.
-export const releaseVersion = '0.2.1';
+export const releaseVersion = '0.3.0';
 
 // Explicit source/output allowlist. Omit js and adapter for native-only modules.
 export const modules = [
@@ -39,5 +39,15 @@ export const modules = [
       ['rewrites/assets/china-unicom-ad-clean/tab_kefu_sel.png', 'assets/china-unicom-ad-clean/tab_kefu_sel.png'],
     ],
     tests: ['rewrites/tests/china-unicom-ad-clean.test.mjs'],
+  },
+  {
+    id: 'railway-12306-ad-clean',
+    js: 'rewrites/js/railway-12306-ad-clean.js',
+    configurations: [
+      ['rewrites/configs/surge/railway-12306-ad-clean.sgmodule', 'surge/modules/railway-12306-ad-clean.sgmodule'],
+      ['rewrites/configs/quantumult-x/railway-12306-ad-clean.conf', 'quantumult-x/rewrite/railway-12306-ad-clean.snippet'],
+      ['rewrites/configs/loon/railway-12306-ad-clean.plugin', 'loon/plugins/railway-12306-ad-clean.plugin'],
+    ],
+    tests: ['rewrites/tests/railway-12306-ad-clean.test.mjs'],
   },
 ];

@@ -20,15 +20,19 @@ const outputs = [
   'js/china-mobile-ad-clean.js',
   'js/china-unicom-ad-clean.js',
   'js/google-captcha.js',
+  'js/railway-12306-ad-clean.js',
   'loon/plugins/china-mobile-ad-clean.plugin',
   'loon/plugins/china-unicom-ad-clean.plugin',
   'loon/plugins/google-captcha.plugin',
+  'loon/plugins/railway-12306-ad-clean.plugin',
   'quantumult-x/rewrite/china-mobile-ad-clean.snippet',
   'quantumult-x/rewrite/china-unicom-ad-clean.snippet',
   'quantumult-x/rewrite/google-captcha.snippet',
+  'quantumult-x/rewrite/railway-12306-ad-clean.snippet',
   'surge/modules/china-mobile-ad-clean.sgmodule',
   'surge/modules/china-unicom-ad-clean.sgmodule',
   'surge/modules/google-captcha.sgmodule',
+  'surge/modules/railway-12306-ad-clean.sgmodule',
 ];
 const references = text => text.split('\n').filter(line => !/^\s*(?:#|;|\/\/)/.test(line))
   .flatMap(line => [...line.matchAll(/(?:script-path\s*=\s*|url\s+script-[a-z-]+\s+)([^,\s]+)/g)])

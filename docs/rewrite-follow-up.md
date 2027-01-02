@@ -1,6 +1,6 @@
 # 重写按需处理清单
 
-记录日期：2026-12-31。遵循 [重写维护规范](rewrite-maintenance.md) 的“上游优先、按需接管”：上游维护且运行正常的重写继续直接使用；先解决订阅选择、优先级、hostname 和客户端配置问题。当前按确认故障与明确需求自维护 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean 三个模块，其余模块不扩大接管。
+记录日期：2027-01-02。遵循 [重写维护规范](rewrite-maintenance.md) 的“上游优先、按需接管”：上游维护且运行正常的重写继续直接使用；先解决订阅选择、优先级、hostname 和客户端配置问题。已发布 GoogleCAPTCHA、ChinaMobileAdClean、ChinaUnicomAdClean。按明确的三端统一需求，新增 Railway12306AdClean 候选（RW-10），其余模块不扩大接管。
 
 批量迁移已撤回。RW-01 已完成 0.1.1 远程发布与 QX/Surge 验收；RW-08（ChinaMobileAdClean：免重装方案＋三栏恢复）与 RW-09（ChinaUnicomAdClean：深度净化＋原生五栏内容替换）已完成三端产物准备、离线与 Surge CLI 校验、QX 真实引擎预检和本地包实机接入，并先后发布 `0.2.0`、`0.2.1`。`0.2.1` 将联通底栏四张图标改为随发布 tag 交付的独立 PNG，移除三端配置和 JS 中的 base64/回显规则；QX 已切换到稳定远程订阅。移动三栏与联通「签到 / 通通客服」双栏替换均已获用户实机确认；Surge/Loon 尚待实机验收。
 
@@ -194,6 +194,16 @@ QX 1.10.0（990）的原本地订阅行由用户在 App 保存为上述远程稳
 
 `0.2.1` 的图标资源地址为 `https://raw.githubusercontent.com/wanghao6736/proxy-assets/rewrites-v0.2.1/assets/china-unicom-ad-clean/<filename>.png`；`0.2.0` 的旧 tag 和旧产物保持不变。
 
+## RW-10：12306 广告列表
+
+**2027-01-02，Railway12306AdClean 0.1.0，候选，尚未接入或发布。** 用户要求三端自管；原独立订阅和开屏合集的脚本缓存都与 [@ddgksf2013 的固定版本](https://github.com/ddgksf2013/Scripts/blob/14f55c382e175702e65fe0bc2141c7b108c43e2a/12306.js) 逐字节一致。接管原因是统一维护，不是认定上游失效。参考其广告位返回结构独立实现，不引入第三方脚本、运行时依赖或额外请求。
+
+- 仅匹配 `ad.12306.cn` 的 HTTP/HTTPS 默认端口、完整路径 `/ad/ser/getAdList` 和可选查询参数。不匹配路径后缀、其他子域或非默认端口；只为该精确主机声明 MITM，不增设分流。三端配置和 [单文件 JS](../rewrites/js/railway-12306-ad-clean.js) 都检查 URL。旧 `quantumult-x/` 目录的历史响应阶段配置不是本模块的入口。
+- [QX](https://github.com/crossutility/Quantumult-X/blob/d4ca3b60a0e6c5c6699f5f151dd81e181dcd8883/mcp-script-manual.md#script-analyze-echo-response) 用 `script-analyze-echo-response` 等待请求体，返回顶层状态行、头与正文。[Surge](https://manual.nssurge.com/scripting/http-request.html) 和 [Loon](https://nsloon.app/docs/Script/script_api/) 用 `http-request` 读取请求体，返回嵌套的 `response` 和数字状态。三端返回同一业务 JSON；不写持久化、不记录请求内容。
+- `placementNo` 严格按字符串匹配。`0007` 用兼容占位材料与 `skipTime: 1`，`G0054` 返回 `materialsList: [{}]`；其他广告位、正文为空、损坏、非文本或长度超过 65536 个 JS 代码单元时，在目标广告接口本地返回 `code: "00"` 与无广告消息。HEAD 不返回正文。QX 的 echo 是终止阶段，不依赖空对象转发；接入边界由原生 URL 规则保障。
+- 接入前核对旧规则与脚本来源。QX 用新片段**原位替换**独立上游，`opt-parser=false`；在原开屏合集的 `out` 合并 `12306.js`，`outhn` 合并 `ad.12306.cn`。保留其他筛选与原有精确直连。不要用 `out=12306`，它会误删附带分流；`out=getAdList` 还会误删其他服务的重写。检查新脚本实际已载入且唯一命中、合并后该域名可解密、分流结果未变。Surge/Loon 分别检查既有拦截和订阅，避免双重接管。
+- [离线测试](../rewrites/tests/railway-12306-ad-clean.test.mjs) 验证 URL 正反例、三端单次回包、异常回退、本地/版本化引用以及不增设路由。未执行真实 App 请求。发布前在 Mac 完整构建，分客户端验收冷启动、首页、查票及无关流量；失败仅恢复这次改动的订阅和筛选，保留其他已生效的调整。
+
 ## 有明确触发条件再处理
 
 | 编号 | 项目与状态 | 已确认事实 | 触发条件及最小处理范围 | 验收条件 |
@@ -205,7 +215,7 @@ QX 1.10.0（990）的原本地订阅行由用户在 App 保存为上述远程稳
 
 ## 保持上游，不列入迁移范围
 
-- 上一轮 13 项重复记录中，11 项属于相同或等价行为，2 项为酷安和知乎的动作/脚本差异。12306、Keep、百度网盘、闲鱼、菜鸟/高德 AMDC、微信小程序与合集的相同规则，没有证明造成错误；QX 首条命中也不意味着重复脚本都会执行。不能为这些重复维护整份 fork。
+- 上一轮 13 项重复记录中，11 项属于相同或等价行为，2 项为酷安和知乎的动作/脚本差异。Keep、百度网盘、闲鱼、菜鸟/高德 AMDC、微信小程序与合集的相同规则，没有证明造成错误；QX 首条命中也不意味着重复脚本都会执行。不能为这些重复维护整份 fork。12306 因另有三端自管需求，单列 RW-10。
 - 开屏合集中的 TestFlight 历史规则当前被 `-testflight.apple.com` 明确排除，保持即可；不为让历史条目生效而增加解密域名。
 - Google 重定向的 `https://www.google.cn/` 已能匹配 302；WeatherKit 当前实机入口也能匹配。未发现的问题不作为迁移理由。
 - SiriLLM、Sub-Store、BoxJS、YouTube、贴吧及其他上游模块，不因原生规则数量、脚本复杂度、可跨端表达或使用了哪种 Env 而迁移。没有运行故障或明确同步需求时继续直接引用上游。
